@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Whispering Grove: The Lost Forest</title>
+<style>
+  :root{
+    --sage:#A8C3A0; --sage-d:#7FA874; --mint:#C8E6D5; --sky:#B9D9EB; --cream:#FFF6E5;
+    --lav:#D8C7F0; --ink:#4A4238; --ink-soft:#6B5D4F; --panel:#FFF6E5;
+    --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ width:100%; height:100dvh; overflow:hidden; background:#5d7a52; }
+  body{ font-family:"Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); }
+  #gameCanvas{ position:fixed; inset:0; display:block; touch-action:none; }
+  h1,h2,h3,.story-font{ font-family:Georgia, "Times New Roman", serif; }
+
+  /* ---------- generic panels & buttons ---------- */
+  .panel{
+    background:var(--panel); border:3px solid var(--sage); border-radius:18px;
+    box-shadow:0 10px 30px rgba(40,50,30,.35); padding:18px;
+  }
+  .btn{
+    font-family:inherit; font-size:16px; font-weight:600; color:var(--ink);
+    background:linear-gradient(180deg,#fdf3d8,#f3e3ba); border:2px solid var(--sage-d);
+    border-radius:14px; padding:10px 18px; min-height:48px; min-width:48px; cursor:pointer;
+    box-shadow:0 3px 0 var(--sage-d); transition:transform .08s, box-shadow .08s;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--sage-d); }
+  .btn.primary{ background:linear-gradient(180deg,#bfe3c8,#93c69b); border-color:#5d8a5f; box-shadow:0 3px 0 #5d8a5f; }
+  .btn.small{ font-size:14px; padding:6px 12px; min-height:44px; }
+  .btn:disabled{ opacity:.45; cursor:default; }
+  .btn.sel{ outline:3px solid var(--lav); background:linear-gradient(180deg,#e9defc,#d8c7f0); }
+
+  /* ---------- title screen ---------- */
+  #titleScreen{
+    position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:linear-gradient(180deg,#a8c3a0 0%, #c8e6d5 45%, #b9d9eb 100%); padding:16px;
+    padding-top:calc(16px + var(--sat)); padding-bottom:calc(16px + var(--sab));
+  }
+  #titleScreen .logo{ text-align:center; margin-bottom:6px; }
+  #titleScreen h1{ font-size:clamp(30px, 7vw, 54px); color:#3c5a36; letter-spacing:1px; text-shadow:0 2px 0 #fff6e5, 0 4px 14px rgba(60,90,54,.35); }
+  #titleScreen .sub{ font-family:Georgia,serif; font-style:italic; font-size:clamp(15px,3.4vw,21px); color:#5b7263; margin-top:2px; }
+  #titleScreen .leaf{ font-size:clamp(22px,5vw,34px); }
+  #titleMenu{ display:flex; flex-direction:column; gap:10px; width:min(320px, 86vw); margin-top:18px; }
+  #titleMenu .btn{ width:100%; font-size:18px; }
+  #titleFoot{ margin-top:16px; font-size:12.5px; color:#5b7263; text-align:center; max-width:420px; }
+
+  /* ---------- overlays (settings / howto) ---------- */
+  .overlay{ position:fixed; inset:0; z-index:70; display:none; align-items:center; justify-content:center; background:rgba(43,54,36,.45); padding:14px; }
+  .overlay.show{ display:flex; }
+  .overlay .panel{ width:min(480px, 94vw); max-height:88dvh; overflow-y:auto; }
+  .overlay h2{ color:#3c5a36; margin-bottom:10px; font-size:22px; }
+  .overlay .row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0; flex-wrap:wrap; }
+  .overlay p, .overlay li{ font-size:14.5px; line-height:1.45; color:var(--ink-soft); }
+  .overlay ul{ margin-left:18px; }
+  input[type=range]{ width:150px; accent-color:#7FA874; height:32px; }
+
+  /* ---------- HUD ---------- */
+  #hud{ position:fixed; inset:0; z-index:20; pointer-events:none; display:none;
+    padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal)); }
+  #hudTop{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  #resBar{ pointer-events:auto; display:flex; gap:6px; flex-wrap:wrap; max-width:58vw; }
+  .resChip{ background:rgba(255,246,229,.92); border:2px solid var(--sage); border-radius:999px;
+    padding:4px 10px; font-size:14px; font-weight:700; display:flex; align-items:center; gap:5px; min-height:34px; }
+  .resChip .ic{ font-size:15px; }
+  #hudBtns{ pointer-events:auto; display:flex; gap:6px; }
+  .hudBtn{ width:48px; height:48px; border-radius:14px; border:2px solid var(--sage-d); cursor:pointer;
+    background:rgba(255,246,229,.92); font-size:21px; display:flex; align-items:center; justify-content:center; }
+  .hudBtn:active{ transform:scale(.94); }
+  #xpWrap{ margin-top:6px; width:min(300px, 52vw); background:rgba(255,246,229,.92); border:2px solid var(--sage);
+    border-radius:999px; padding:4px 10px; pointer-events:auto; }
+  #xpRow{ display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; color:#3c5a36; }
+  #xpBarOuter{ height:10px; background:#d9cfb4; border-radius:99px; overflow:hidden; margin-top:3px; }
+  #xpFill{ height:100%; width:0%; background:linear-gradient(90deg,#93c69b,#7fb6d9); border-radius:99px; transition:width .4s; }
+  #questTracker{ margin-top:6px; max-width:min(340px, 62vw); background:rgba(255,246,229,.9); border:2px solid var(--lav);
+    border-radius:14px; padding:7px 11px; font-size:13px; pointer-events:auto; }
+  #questTracker .qt{ font-weight:800; color:#5b4a86; font-size:12px; letter-spacing:.4px; }
+  #questTracker .qo{ color:var(--ink); margin-top:1px; }
+  #buffChip{ display:none; margin-top:6px; background:rgba(216,199,240,.9); border:2px solid #a68fd0; color:#4c3a75;
+    border-radius:999px; padding:4px 10px; font-size:12.5px; font-weight:700; width:max-content; }
+
+  /* ---------- touch controls ---------- */
+  #btnInteract{ position:fixed; right:calc(18px + var(--sar)); bottom:calc(24px + var(--sab)); z-index:25;
+    width:76px; height:76px; border-radius:50%; border:3px solid #5d8a5f; display:none;
+    background:radial-gradient(circle at 35% 30%, #d9f0dc, #93c69b); font-size:30px; cursor:pointer;
+    box-shadow:0 5px 14px rgba(40,60,35,.4); align-items:center; justify-content:center; }
+  #btnInteract:active{ transform:scale(.93); }
+  #btnInteract .lbl{ position:absolute; bottom:-19px; left:50%; transform:translateX(-50%); font-size:11px; font-weight:800; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); letter-spacing:.5px; }
+  #joyBase{ position:fixed; z-index:24; width:124px; height:124px; border-radius:50%; display:none;
+    border:3px solid rgba(255,246,229,.85); background:rgba(168,195,160,.35); pointer-events:none; }
+  #joyKnob{ position:absolute; width:54px; height:54px; border-radius:50%; left:35px; top:35px;
+    background:radial-gradient(circle at 35% 30%, #ffffff, #c8e6d5); border:2px solid rgba(90,120,85,.6);
+    box-shadow:0 3px 8px rgba(40,60,35,.35); }
+  #interactPrompt{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(118px + var(--sab)); z-index:22;
+    background:rgba(74,66,56,.88); color:#fff6e5; border-radius:999px; padding:8px 16px; font-size:14.5px; font-weight:600;
+    display:none; pointer-events:none; white-space:nowrap; max-width:92vw; }
+
+  /* ---------- side panels (bag / quests / map) ---------- */
+  .sidePanel{ position:fixed; z-index:40; top:0; right:0; height:100dvh; width:min(400px, 94vw); display:none;
+    background:var(--panel); border-left:3px solid var(--sage); box-shadow:-8px 0 24px rgba(40,50,30,.3);
+    padding:calc(14px + var(--sat)) 16px calc(14px + var(--sab)); overflow-y:auto; }
+  .sidePanel.show{ display:block; }
+  .sidePanel h2{ color:#3c5a36; font-size:21px; margin-bottom:4px; }
+  .sidePanel h3{ color:#5b4a86; font-size:16px; margin:14px 0 6px; }
+  .sidePanel .closeRow{ display:flex; justify-content:space-between; align-items:center; }
+  .invGrid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .invItem{ background:#f7ecd2; border:2px solid #d9cfb4; border-radius:12px; padding:9px 11px; font-size:14.5px; }
+  .invItem b{ font-size:17px; }
+  .questCard{ background:#f7ecd2; border:2px solid #d9cfb4; border-radius:12px; padding:9px 11px; margin:7px 0; font-size:14px; }
+  .questCard .qn{ font-weight:800; color:#3c5a36; }
+  .questCard.done{ opacity:.62; }
+  .questCard .qo2{ color:var(--ink-soft); font-size:13px; margin-top:2px; }
+  .spiritRow{ display:flex; align-items:center; gap:9px; background:#f7ecd2; border:2px solid #d9cfb4; border-radius:12px; padding:7px 10px; margin:6px 0; font-size:14px; }
+  .spiritRow .hearts{ margin-left:auto; font-size:14px; letter-spacing:1px; }
+  #mapCanvas{ width:100%; border:2px solid var(--sage); border-radius:12px; background:#cfe0c2; margin-top:8px; }
+  .collGrid{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .collChip{ font-size:12.5px; border-radius:999px; padding:4px 10px; border:2px solid #d9cfb4; background:#efe6cd; color:#9a8d76; }
+  .collChip.got{ background:#dff0da; border-color:var(--sage-d); color:#3c5a36; font-weight:700; }
+
+  /* ---------- dialogue ---------- */
+  #dialogue{ position:fixed; z-index:45; left:50%; transform:translateX(-50%); bottom:calc(12px + var(--sab));
+    width:min(680px, 94vw); display:none; background:var(--panel); border:3px solid var(--sage-d); border-radius:18px;
+    box-shadow:0 12px 30px rgba(40,50,30,.4); padding:13px 15px; }
+  #dialogue.show{ display:block; }
+  #dlgHead{ display:flex; gap:12px; align-items:flex-start; }
+  #dlgPortrait{ width:64px; height:64px; border-radius:14px; border:2px solid var(--sage); background:#eaf3e2; flex:none; }
+  #dlgName{ font-family:Georgia,serif; font-weight:700; font-size:17px; color:#3c5a36; }
+  #dlgHearts{ font-size:13px; letter-spacing:1px; }
+  #dlgText{ font-size:15.5px; line-height:1.5; margin-top:3px; min-height:48px; color:var(--ink); }
+  #dlgChoices{ display:flex; gap:8px; flex-wrap:wrap; margin-top:9px; }
+  #dlgHint{ font-size:11.5px; color:#9a8d76; margin-top:6px; text-align:right; }
+
+  /* ---------- banners / toasts ---------- */
+  #banner{ position:fixed; z-index:50; top:16%; left:50%; transform:translateX(-50%) scale(.9); text-align:center;
+    background:rgba(255,246,229,.95); border:3px solid var(--sage-d); border-radius:18px; padding:14px 30px;
+    opacity:0; pointer-events:none; transition:opacity .35s, transform .35s; max-width:92vw; }
+  #banner.show{ opacity:1; transform:translateX(-50%) scale(1); }
+  #banner .bt{ font-family:Georgia,serif; font-size:clamp(20px,4.6vw,30px); color:#3c5a36; font-weight:700; }
+  #banner .bs{ font-size:14px; color:var(--ink-soft); margin-top:2px; }
+  #toasts{ position:fixed; z-index:48; top:calc(120px + var(--sat)); right:calc(10px + var(--sar)); display:flex; flex-direction:column; gap:6px; align-items:flex-end; pointer-events:none; }
+  .toast{ background:rgba(74,66,56,.9); color:#fff6e5; border-radius:12px; padding:8px 13px; font-size:13.5px; font-weight:600;
+    animation:toastIn .25s ease-out; max-width:78vw; }
+  @keyframes toastIn{ from{ transform:translateX(20px); opacity:0; } to{ transform:none; opacity:1; } }
+  #floatLayer{ position:fixed; inset:0; z-index:15; pointer-events:none; overflow:hidden; }
+  .floatTxt{ position:absolute; font-weight:800; font-size:15px; color:#fff; text-shadow:0 1px 4px rgba(30,45,25,.75);
+    animation:floatUp 1.15s ease-out forwards; white-space:nowrap; }
+  @keyframes floatUp{ from{ transform:translateY(0); opacity:1; } to{ transform:translateY(-52px); opacity:0; } }
+
+  /* ---------- pause / finale ---------- */
+  #pauseMenu .panel, #finaleScreen .panel{ text-align:center; }
+  #finaleScreen{ z-index:65; }
+  #finaleStats{ text-align:left; font-size:15px; line-height:1.7; margin:10px auto; max-width:300px; }
+
+  /* ---------- small screens: keep HUD on-screen ---------- */
+  @media (max-width: 600px){
+    #hudTop{ flex-wrap:wrap; }
+    #resBar{ max-width:100%; }
+    .resChip{ font-size:12.5px; padding:3px 8px; min-height:30px; }
+    #hudBtns{ margin-left:auto; }
+    #xpWrap{ width:min(300px, 78vw); }
+    #questTracker{ max-width:80vw; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="floatLayer"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="hudTop">
+    <div>
+      <div id="resBar">
+        <span class="resChip"><span class="ic">🌰</span>Seeds <span id="resSeeds">0</span></span>
+        <span class="resChip"><span class="ic">🪵</span>Wood <span id="resWood">0</span></span>
+        <span class="resChip"><span class="ic">💎</span>Crystals <span id="resCrystals">0</span></span>
+        <span class="resChip"><span class="ic">💧</span>Dew <span id="resDew">0</span></span>
+        <span class="resChip"><span class="ic">🌸</span>Flowers <span id="resFlowers">0</span></span>
+        <span class="resChip"><span class="ic">🌙</span>Moonpetals <span id="resMoonpetals">0</span></span>
+      </div>
+      <div id="xpWrap">
+        <div id="xpRow"><span id="lvlText">Restoration Lv 1</span><span id="xpText">0 XP</span></div>
+        <div id="xpBarOuter"><div id="xpFill"></div></div>
+      </div>
+      <div id="questTracker"><div class="qt">✦ CURRENT QUEST</div><div class="qo" id="questObj">—</div></div>
+      <div id="buffChip">🍇 Swift Berry active</div>
+    </div>
+    <div id="hudBtns">
+      <button class="hudBtn" id="btnBag" title="Bag (B)">🎒</button>
+      <button class="hudBtn" id="btnQuests" title="Quests (Q)">📜</button>
+      <button class="hudBtn" id="btnMap" title="Map (M)">🗺️</button>
+      <button class="hudBtn" id="btnMute" title="Mute">🔊</button>
+      <button class="hudBtn" id="btnPause" title="Pause (Esc)">⏸️</button>
+    </div>
+  </div>
+</div>
+<div id="interactPrompt"></div>
+<button id="btnInteract">✋<span class="lbl">INTERACT</span></button>
+<div id="joyBase"><div id="joyKnob"></div></div>
+
+<!-- Bag panel -->
+<div class="sidePanel" id="bagPanel">
+  <div class="closeRow"><h2>🎒 Guardian's Bag</h2><button class="btn small" data-close>✕ Close</button></div>
+  <div class="invGrid" id="invGrid"></div>
+  <h3>🌷 Garden Collection</h3>
+  <div class="collGrid" id="collGrid"></div>
+  <h3>✨ Charms &amp; Blessings</h3>
+  <div id="charmList" style="font-size:14px; line-height:1.6; color:var(--ink-soft);"></div>
+  <div id="berryRow" style="margin-top:12px;"></div>
+</div>
+
+<!-- Quests panel -->
+<div class="sidePanel" id="questPanel">
+  <div class="closeRow"><h2>📜 Quests</h2><button class="btn small" data-close>✕ Close</button></div>
+  <div id="chapterLine" style="font-size:14px; color:#5b4a86; font-weight:700;"></div>
+  <h3>Main Story</h3>
+  <div id="mainQuestList"></div>
+  <h3>Spirit Quests</h3>
+  <div id="sideQuestList"></div>
+  <h3>🌿 Forest Spirits</h3>
+  <div id="spiritList"></div>
+</div>
+
+<!-- Map panel -->
+<div class="sidePanel" id="mapPanel">
+  <div class="closeRow"><h2>🗺️ The Grove</h2><button class="btn small" data-close>✕ Close</button></div>
+  <canvas id="mapCanvas" width="360" height="270"></canvas>
+  <p style="font-size:13px; color:var(--ink-soft); margin-top:8px;">Locked regions open as your Restoration Level grows: Crystal Falls (Lv 2), Golden Meadow (Lv 3), Moonlight Lake (Lv 4).</p>
+</div>
+
+<!-- Dialogue -->
+<div id="dialogue">
+  <div id="dlgHead">
+    <canvas id="dlgPortrait" width="64" height="64"></canvas>
+    <div style="flex:1; min-width:0;">
+      <div><span id="dlgName">Spirit</span> <span id="dlgHearts"></span></div>
+      <div id="dlgText"></div>
+    </div>
+  </div>
+  <div id="dlgChoices"></div>
+  <div id="dlgHint">Tap / press E to continue</div>
+</div>
+
+<div id="banner"><div class="bt"></div><div class="bs"></div></div>
+<div id="toasts"></div>
+
+<!-- Title screen -->
+<div id="titleScreen">
+  <div class="logo">
+    <div class="leaf">🌿 🌳 🌿</div>
+    <h1>WHISPERING GROVE</h1>
+    <div class="sub">~ The Lost Forest ~</div>
+  </div>
+  <div id="titleMenu">
+    <button class="btn primary" id="btnContinue">▶ Continue</button>
+    <button class="btn" id="btnNew">🌱 New Game</button>
+    <button class="btn" id="btnSettings">⚙️ Settings</button>
+    <button class="btn" id="btnHow">📖 How to Play</button>
+  </div>
+  <div id="titleFoot">A cozy restoration adventure. Explore four regions, gather the forest's gifts, rekindle its magic, and befriend its spirits.</div>
+</div>
+
+<!-- Settings -->
+<div class="overlay" id="settingsOverlay">
+  <div class="panel">
+    <h2>⚙️ Settings</h2>
+    <div class="row"><span><b>Graphics quality</b></span>
+      <span>
+        <button class="btn small" data-preset="low">Low</button>
+        <button class="btn small" data-preset="medium">Medium</button>
+        <button class="btn small" data-preset="high">High</button>
+      </span>
+    </div>
+    <p>Low suits older phones; High adds soft shadows and full glow. Changing quality never resets your adventure.</p>
+    <div class="row"><span><b>Volume</b></span><input type="range" id="volSlider" min="0" max="100" value="80"></div>
+    <div class="row"><span><b>Sound</b></span><button class="btn small" id="btnMute2">🔊 Sound: On</button></div>
+    <div class="row" style="justify-content:center; margin-top:14px;"><button class="btn primary" data-close-overlay>Done</button></div>
+  </div>
+</div>
+
+<!-- How to play -->
+<div class="overlay" id="howOverlay">
+  <div class="panel">
+    <h2>📖 How to Play</h2>
+    <ul>
+      <li><b>Move:</b> WASD / arrow keys, or touch the left half of the screen — a floating joystick appears under your finger.</li>
+      <li><b>Interact:</b> E / Space, or the big ✋ button — gather, plant, restore, and talk.</li>
+      <li><b>Sprint:</b> hold Shift.</li>
+      <li><b>Gather</b> seeds, wood, crystals and dew from glowing nodes around the grove.</li>
+      <li><b>Restore</b> planting mounds, withered trees, broken lanterns and the four great landmarks to earn Restoration XP.</li>
+      <li><b>Level up</b> to reopen Crystal Falls (Lv 2), Golden Meadow (Lv 3) and Moonlight Lake (Lv 4).</li>
+      <li><b>Befriend spirits:</b> finish their quests and offer them cut flowers (harvest fully-grown blooms) to earn hearts.</li>
+      <li><b>Goal:</b> restore all four landmarks and reach Restoration Level 6, then return to the Heart Tree for the finale.</li>
+      <li>Progress saves automatically on this device.</li>
+    </ul>
+    <div class="row" style="justify-content:center; margin-top:14px;"><button class="btn primary" data-close-overlay>Got it</button></div>
+  </div>
+</div>
+
+<!-- Pause -->
+<div class="overlay" id="pauseMenu">
+  <div class="panel" style="width:min(340px,92vw);">
+    <h2>⏸️ Paused</h2>
+    <div style="display:flex; flex-direction:column; gap:9px; margin-top:8px;">
+      <button class="btn primary" id="btnResume">▶ Resume</button>
+      <button class="btn" id="btnPauseSound">🔊 Sound: On</button>
+      <button class="btn" id="btnPauseHow">📖 How to Play</button>
+      <button class="btn" id="btnQuit">🚪 Quit to Title</button>
+    </div>
+  </div>
+</div>
+
+<!-- Finale -->
+<div class="overlay" id="finaleScreen">
+  <div class="panel" style="width:min(440px,94vw);">
+    <h2>🌳 The Grove Breathes Again 🌳</h2>
+    <p style="color:var(--ink-soft);">Light blooms from the Heart Tree and rolls across the whole forest. The Whispering Grove is whole once more — and it whispers your name with gratitude, Grovekeeper.</p>
+    <div id="finaleStats"></div>
+    <button class="btn primary" id="btnFreeRoam" style="width:100%;">🌿 Keep Exploring</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   WHISPERING GROVE: The Lost Forest — a cozy restoration adventure
+   Single-file Canvas 2D game. No external dependencies.
+   ============================================================ */
+
+// ---------------- utils ----------------
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
+function mulberry32(seed){ let a=seed>>>0; return function(){ a|=0; a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
+const $=id=>document.getElementById(id);
+
+// ---------------- constants ----------------
+const WORLD_W=4800, WORLD_H=3600;
+const SAVE_KEY="whispering_grove_save_v1";
+const XP_LEVELS=[0,50,120,210,320,450]; // cumulative XP to reach Lv1..Lv6 (index = level-1)
+const FLOWER_TYPES=["Poppy","Bellflower","Sunpetal","Crystalbloom","Moonpetal","Heartblossom"];
+const FLOWER_COLORS={Poppy:"#e88ca0",Bellflower:"#9db8e8",Sunpetal:"#f2cf7e",Crystalbloom:"#a8e0e8",Moonpetal:"#cfc3ee",Heartblossom:"#f2a7c3"};
+const RES_META={
+  seeds:{name:"Seeds",icon:"🌰"}, wood:{name:"Wood",icon:"🪵"}, crystals:{name:"Crystals",icon:"💎"},
+  dew:{name:"Dew",icon:"💧"}, flowers:{name:"Cut Flowers",icon:"🌸"}, moonpetals:{name:"Moonpetals",icon:"🌙"}
+};
+const REGIONS={
+  woods:{name:"Whispering Woods", x:0,y:0,w:2400,h:1800, ground:"#9cbd8d", ground2:"#8fb483", unlock:1},
+  falls:{name:"Crystal Falls",    x:2400,y:0,w:2400,h:1800, ground:"#a5c8b4", ground2:"#97bda6", unlock:2},
+  meadow:{name:"Golden Meadow",   x:0,y:1800,w:2400,h:1800, ground:"#c3cf92", ground2:"#b5c384", unlock:3},
+  lake:{name:"Moonlight Lake",    x:2400,y:1800,w:2400,h:1800, ground:"#7fa393", ground2:"#739584", unlock:4}
+};
+function regionAt(x,y){
+  if(x<2400) return y<1800?"woods":"meadow";
+  return y<1800?"falls":"lake";
+}
+// Water bodies (also collision, split around bridges)
+const WATERS=[
+  {x:380,y:280,w:340,h:280},                                  // woods pond
+  {x:3000,y:300,w:1200,h:220},{x:3000,y:580,w:1200,h:220},    // falls pool (bridge y 520..580)
+  {x:2900,y:2300,w:1500,h:400},{x:2900,y:2760,w:1500,h:440}   // lake (bridge y 2700..2760)
+];
+const GATES=[
+  {id:"falls",  x:2360,y:845, w:80,h:110, axis:"v", need:2, label:"Fallen stones block the bridge path"},
+  {id:"meadow", x:1145,y:1760,w:110,h:80, axis:"h", need:3, label:"Withered vines choke the hedge gate"},
+  {id:"lakeS",  x:3545,y:1760,w:110,h:80, axis:"h", need:4, label:"Cracked stones block the arch"},
+  {id:"lakeW",  x:2360,y:2645,w:80,h:110, axis:"v", need:4, label:"Withered vines choke the lakeside path"}
+];
+function gateOpen(g){ return G.level>=g.need; }
+
+// ---------------- settings ----------------
+const isCoarse=window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+let settings={ preset:(isCoarse||innerWidth<820)?"medium":"high", volume:0.8, muted:false };
+try{ const s=JSON.parse(localStorage.getItem("wg_settings")||"null"); if(s) settings=Object.assign(settings,s); }catch(e){}
+function saveSettings(){ try{ localStorage.setItem("wg_settings", JSON.stringify(settings)); }catch(e){} }
+function presetCfg(){
+  if(settings.preset==="low") return {dpr:1, shadows:false, glow:false, pMul:0.3};
+  if(settings.preset==="medium") return {dpr:1.5, shadows:true, glow:false, pMul:0.55};
+  return {dpr:2, shadows:true, glow:true, pMul:1};
+}
+
+// ---------------- game state ----------------
+let G=null;
+function freshState(){
+  return {
+    started:false, time:0, playSecs:0,
+    player:{x:1200,y:1120,r:14,face:1,walkPhase:0,moving:false},
+    cam:{x:0,y:0},
+    res:{seeds:0,wood:0,crystals:0,dew:0,flowers:0,moonpetals:0},
+    items:{berry:0},
+    xp:0, level:1,
+    chapter:1, finaleDone:false, finaleReady:false,
+    charms:{dewSatchel:false, swiftCharm:false, moonLantern:false, groveBlessing:false},
+    collection:{}, visited:{woods:true},
+    stats:{gathered:0,planted:0,trees:0,lanterns:0,landmarks:0,questsDone:0,gifts:0,seedsGot:0,crystalsGot:0,pollen:0,moonpetalsGot:0,lakeLanterns:0},
+    nodes:[], mounds:[], rtrees:[], lanterns:[], landmarks:{}, sparkles:[],
+    quests:{}, hearts:{mossback:0,bramble:0,ondine:0,pip:0,luna:0},
+    giftCd:{}, metSpirits:{}, pipSpot:0, berryUntil:0,
+    flags:{introDone:false, coachGather:false, coachPlant:false, coachRestore:false},
+    spiritPos:{}
+  };
+}
+for(const f of FLOWER_TYPES) { /* collection filled in world-gen */ }
+
+// ---------------- world generation ----------------
+const LANDMARK_DEFS={
+  heartTree:{name:"The Heart Tree", region:"woods", x:1200,y:860, r:64, cost:{wood:10,dew:6,seeds:4}, chapterTo:2},
+  fountain:{name:"Crystal Fountain", region:"falls", x:3600,y:1080, r:52, cost:{crystals:8,dew:6}, chapterTo:3},
+  sunArch:{name:"Sun Arch", region:"meadow", x:1200,y:2720, r:52, cost:{wood:6,seeds:6,crystals:4}, chapterTo:4},
+  moonShrine:{name:"Moon Shrine", region:"lake", x:3650,y:3330, r:52, cost:{crystals:8,dew:8,seeds:4}, chapterTo:5}
+};
+const SPIRIT_DEFS={
+  mossback:{name:"Elder Mossback", kind:"deer", region:"woods", x:1062,y:972, color:"#a08b62",
+    lines:["Ah… a new Guardian walks the grove. I am Mossback, eldest of these woods.","The grove's light faded long ago, little one. Its heart still sleeps — but it stirs for you.","Gather, plant, and mend what is broken. The forest will remember itself, one kindness at a time."]},
+  bramble:{name:"Bramble", kind:"hedgehog", region:"woods", x:700,y:1300, color:"#8a6f4d",
+    lines:["Oh! Oh! A visitor! I'm Bramble, keeper of sticks, stacker of logs, professional napper.","If you find spare wood out there, I collect it. Five good pieces and I'll trade you something shiny!"]},
+  ondine:{name:"Ondine", kind:"otter", region:"falls", x:3440,y:1180, color:"#7fb0c9",
+    lines:["Splish-splash! I'm Ondine! The falls used to sing, you know. Now they just… drip.","Bring me crystals that catch the light — four of them — and I'll share the pool's sweetest dew!"]},
+  pip:{name:"Pip", kind:"fox", region:"meadow", x:900,y:2450, color:"#e0a878",
+    lines:["Hi hi hi! I'm Pip! The meadow is the BEST place — flowers, butterflies, hiding spots!","Wanna play hide and seek? I hide, you find me. Three times! I'm very good at hiding. Mostly."]},
+  luna:{name:"Luna", kind:"owl", region:"lake", x:3380,y:3260, color:"#8d84b8",
+    lines:["…You walk softly, Guardian. I am Luna. I keep the night watch over this quiet water.","The lake's lanterns have gone dark. Relight three of them, and the moon will thank you herself."]}
+};
+const PIP_SPOTS=[{x:520,y:2050},{x:2050,y:2150},{x:1500,y:3300},{x:380,y:3150},{x:2150,y:3350}];
+
+let obstacles=[]; // {x,y,r} circles or {x,y,w,h} rects (static decor + water + walls)
+// Scatter-exclusion only (NOT collision): bridges and gate mouths must stay clear of decor/nodes.
+const SCATTER_BLOCK=[{x:3000,y:520,w:1200,h:60},{x:2900,y:2700,w:1500,h:60},
+  {x:2360,y:845,w:80,h:110},{x:1145,y:1760,w:110,h:80},{x:3545,y:1760,w:110,h:80},{x:2360,y:2645,w:80,h:110}];
+function buildWorld(){
+  const rng=mulberry32(20261130);
+  G.nodes=[]; G.mounds=[]; G.rtrees=[]; G.lanterns=[]; G.sparkles=[]; obstacles=[];
+  // water collision
+  for(const w of WATERS) obstacles.push({x:w.x,y:w.y,w:w.w,h:w.h,water:true});
+  // region divider walls (with gate gaps)
+  obstacles.push({x:2388,y:0,w:24,h:845},{x:2388,y:955,w:24,h:1690},{x:2388,y:2755,w:24,h:845});
+  obstacles.push({x:0,y:1788,w:1145,h:24},{x:1255,y:1788,w:2290,h:24},{x:3655,y:1788,w:1145,h:24});
+  // world border
+  obstacles.push({x:-40,y:-40,w:WORLD_W+80,h:40},{x:-40,y:WORLD_H,w:WORLD_W+80,h:40},{x:-40,y:0,w:40,h:WORLD_H},{x:WORLD_W,y:0,w:40,h:WORLD_H});
+
+  const blocked=(x,y,pad)=>{
+    for(const o of obstacles){ if(o.r!==undefined){ if(dist(x,y,o.x,o.y)<o.r+pad) return true; }
+      else if(x>o.x-pad&&x<o.x+o.w+pad&&y>o.y-pad&&y<o.y+o.h+pad) return true; }
+    for(const o of SCATTER_BLOCK){ if(x>o.x-pad&&x<o.x+o.w+pad&&y>o.y-pad&&y<o.y+o.h+pad) return true; }
+    for(const id in LANDMARK_DEFS){ const L=LANDMARK_DEFS[id]; if(dist(x,y,L.x,L.y)<L.r+pad) return true; }
+    for(const id in SPIRIT_DEFS){ const s=SPIRIT_DEFS[id]; if(dist(x,y,s.x,s.y)<46+pad) return true; }
+    if(dist(x,y,1200,1120)<90) return true; // spawn clearing
+    return false;
+  };
+  const scatter=(region,n,fn)=>{ const R=REGIONS[region]; let placed=0,tries=0;
+    while(placed<n&&tries<n*40){ tries++; const x=R.x+70+rng()*(R.w-140), y=R.y+70+rng()*(R.h-140);
+      if(blocked(x,y,26)) continue; fn(x,y); placed++; } };
+
+  // decorative ancient trees (collidable)
+  G.decorTrees=[];
+  for(const rn in REGIONS){ scatter(rn, 15, (x,y)=>{ const t={x,y,r:24+rng()*8,s:0.85+rng()*0.5}; G.decorTrees.push(t); obstacles.push({x,y,r:t.r*0.55}); }); }
+  // rocks
+  G.rocks=[];
+  for(const rn in REGIONS){ scatter(rn, 6, (x,y)=>{ const rk={x,y,r:14+rng()*12}; G.rocks.push(rk); obstacles.push({x,y,r:rk.r*0.8}); }); }
+
+  // resource nodes
+  const addNode=(type,region,x,y,hidden)=>G.nodes.push({type,region,x,y,state:"ready",respawnAt:0,hidden:!!hidden,phase:rng()*6.28});
+  scatter("woods",13,(x,y)=>addNode("seeds","woods",x,y));
+  scatter("meadow",5,(x,y)=>addNode("seeds","meadow",x,y));
+  scatter("falls",3,(x,y)=>addNode("seeds","falls",x,y));
+  for(const rn in REGIONS) scatter(rn,4,(x,y)=>addNode("wood",rn,x,y));
+  scatter("falls",12,(x,y)=>addNode("crystals","falls",x,y));
+  scatter("lake",4,(x,y)=>addNode("crystals","lake",x,y));
+  // dew near water & flowers: hand-place rings around water bodies + scatter
+  const dewSpots=[[550,600],[330,420],[770,420],[550,240],[3100,860],[3500,860],[4100,860],[3050,2500],[4350,2950],[3050,3150],[1500,1500],[1900,2900]];
+  for(const [x,y] of dewSpots) if(!blocked(x,y,10)) addNode("dew",regionAt(x,y),x,y);
+  scatter("meadow",4,(x,y)=>addNode("dew","meadow",x,y));
+  scatter("lake",4,(x,y)=>addNode("dew","lake",x,y,true)); // hidden until Moon Lantern Charm
+
+  // planting mounds — 4 per region
+  const moundFlowers={woods:["Poppy","Bellflower","Poppy","Bellflower"], falls:["Crystalbloom","Poppy","Crystalbloom","Bellflower"],
+    meadow:["Sunpetal","Bellflower","Sunpetal","Poppy"], lake:["Moonpetal","Heartblossom","Moonpetal","Heartblossom"]};
+  for(const rn in REGIONS){ const list=moundFlowers[rn]; let i=0;
+    scatter(rn,4,(x,y)=>{ G.mounds.push({region:rn,x,y,flower:list[i++%list.length],state:"empty",plantedAt:0}); }); }
+
+  // withered trees — 3 per region
+  for(const rn in REGIONS) scatter(rn,3,(x,y)=>G.rtrees.push({region:rn,x,y,state:"withered",phase:rng()*6.28}));
+  // lanterns — 3 per region
+  for(const rn in REGIONS) scatter(rn,3,(x,y)=>G.lanterns.push({region:rn,x,y,state:"broken",phase:rng()*6.28}));
+
+  // landmarks
+  G.landmarks={};
+  for(const id in LANDMARK_DEFS){ const d=LANDMARK_DEFS[id]; G.landmarks[id]={id, given:{}, done:false}; obstacles.push({x:d.x,y:d.y,r:d.r*0.8}); }
+  // spirit positions
+  G.spiritPos={}; for(const id in SPIRIT_DEFS) G.spiritPos[id]={x:SPIRIT_DEFS[id].x,y:SPIRIT_DEFS[id].y};
+  // collection init
+  for(const f of FLOWER_TYPES) if(!(f in G.collection)) G.collection[f]=false;
+}
+// ---------------- audio (all synthesized) ----------------
+const AudioSys={
+  ctx:null, master:null, muted:settings.muted, windGain:null, waterGain:null, cricketGain:null, started:false,
+  init(){
+    if(this.ctx) { if(this.ctx.state==="suspended") this.ctx.resume(); return; }
+    try{
+      this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+      this.master=this.ctx.createGain(); this.master.gain.value=this.muted?0:settings.volume*0.9;
+      this.master.connect(this.ctx.destination);
+      // wind: looped filtered noise
+      const nb=this.noiseBuffer();
+      const wind=this.ctx.createBufferSource(); wind.buffer=nb; wind.loop=true;
+      const wf=this.ctx.createBiquadFilter(); wf.type="lowpass"; wf.frequency.value=420;
+      this.windGain=this.ctx.createGain(); this.windGain.gain.value=0.05;
+      wind.connect(wf); wf.connect(this.windGain); this.windGain.connect(this.master); wind.start();
+      // water: band-passed noise, gain by proximity
+      const wat=this.ctx.createBufferSource(); wat.buffer=nb; wat.loop=true; wat.playbackRate.value=0.7;
+      const wtf=this.ctx.createBiquadFilter(); wtf.type="bandpass"; wtf.frequency.value=900; wtf.Q.value=0.6;
+      this.waterGain=this.ctx.createGain(); this.waterGain.gain.value=0;
+      wat.connect(wtf); wtf.connect(this.waterGain); this.waterGain.connect(this.master); wat.start();
+      // crickets: pulsing high sine cluster (gain by region)
+      this.cricketGain=this.ctx.createGain(); this.cricketGain.gain.value=0; this.cricketGain.connect(this.master);
+      const cg=this.cricketGain, ctx=this.ctx;
+      const chirp=()=>{ if(!this.ctx) return; const t=ctx.currentTime;
+        for(let i=0;i<3;i++){ const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.value=4200+Math.random()*300;
+          g.gain.setValueAtTime(0,t+i*0.09); g.gain.linearRampToValueAtTime(0.015,t+i*0.09+0.02); g.gain.linearRampToValueAtTime(0,t+i*0.09+0.06);
+          o.connect(g); g.connect(cg); o.start(t+i*0.09); o.stop(t+i*0.09+0.08); }
+        this._cricketTimer=setTimeout(chirp, 700+Math.random()*1400); };
+      chirp();
+      this.started=true;
+      this.scheduleBirds();
+    }catch(e){ /* audio unavailable — game continues silently */ }
+  },
+  noiseBuffer(){ const len=this.ctx.sampleRate*2, buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1; return buf; },
+  scheduleBirds(){ if(!this.ctx) return; const loop=()=>{ if(this.ctx&&G&&G.started&&!document.hidden){
+      const reg=regionAt(G.player.x,G.player.y);
+      if((reg==="woods"||reg==="meadow")&&Math.random()<0.75) this.birdChirp(); }
+      this._birdTimer=setTimeout(loop, 2600+Math.random()*4200); }; loop(); },
+  birdChirp(){ if(!this.ctx||this.muted) return; const ctx=this.ctx,t=ctx.currentTime, f=1900+Math.random()*900;
+    for(let i=0;i<2+(Math.random()*2|0);i++){ const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine";
+      o.frequency.setValueAtTime(f,t+i*0.16); o.frequency.exponentialRampToValueAtTime(f*1.25,t+i*0.16+0.07);
+      g.gain.setValueAtTime(0,t+i*0.16); g.gain.linearRampToValueAtTime(0.045,t+i*0.16+0.02); g.gain.linearRampToValueAtTime(0,t+i*0.16+0.12);
+      o.connect(g); g.connect(this.master); o.start(t+i*0.16); o.stop(t+i*0.16+0.14); } },
+  setMuted(m){ this.muted=m; settings.muted=m; saveSettings(); if(this.master) this.master.gain.value=m?0:settings.volume*0.9; syncMuteUI(); },
+  setVolume(v){ settings.volume=v; saveSettings(); if(this.master&&!this.muted) this.master.gain.value=v*0.9; },
+  panFor(x){ if(!G) return 0; return clamp((x-G.player.x)/650,-0.85,0.85); },
+  tone(freq,dur,type,vol,when,slideTo,panX){
+    if(!this.ctx||this.muted) return; const ctx=this.ctx,t=ctx.currentTime+(when||0);
+    const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type||"sine"; o.frequency.setValueAtTime(freq,t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||0.12,t+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    let node=g; if(panX!==undefined&&ctx.createStereoPanner){ const p=ctx.createStereoPanner(); p.pan.value=this.panFor(panX); g.connect(p); node=p; }
+    o.connect(g); if(node!==g) node.connect(this.master); else g.connect(this.master);
+    o.start(t); o.stop(t+dur+0.05);
+  },
+  pop(x){ this.tone(520,0.12,"triangle",0.14,0,880,x); },
+  chime(x){ this.tone(784,0.35,"sine",0.12,0,0,x); this.tone(1175,0.4,"sine",0.08,0.07,0,x); },
+  restore(x){ [523,659,784,1047].forEach((f,i)=>this.tone(f,0.4,"triangle",0.11,i*0.09,0,x)); },
+  shimmer(x){ [1319,1568,2093].forEach((f,i)=>this.tone(f,0.3,"sine",0.06,i*0.06,0,x)); },
+  jingle(){ [659,784,988,1319].forEach((f,i)=>this.tone(f,0.35,"triangle",0.12,i*0.1)); },
+  fanfare(){ [523,523,523,659,784,1047].forEach((f,i)=>this.tone(f,0.4,"square",0.06,i*0.11)); },
+  click(){ this.tone(660,0.06,"triangle",0.08); },
+  blip(){ this.tone(340+Math.random()*80,0.05,"square",0.035); },
+  step(){ this.tone(180+Math.random()*40,0.05,"sine",0.02); },
+  updateAmbience(){
+    if(!this.ctx||!G) return;
+    const reg=regionAt(G.player.x,G.player.y);
+    let waterD=1e9; for(const w of WATERS) waterD=Math.min(waterD, dist(G.player.x,G.player.y, clamp(G.player.x,w.x,w.x+w.w), clamp(G.player.y,w.y,w.y+w.h)));
+    const wg=clamp(1-waterD/700,0,1)*0.14;
+    this.waterGain.gain.setTargetAtTime(wg,this.ctx.currentTime,0.4);
+    this.cricketGain.gain.setTargetAtTime(reg==="lake"?0.8:0,this.ctx.currentTime,0.6);
+  }
+};
+function syncMuteUI(){ const t=AudioSys.muted?"🔇 Sound: Off":"🔊 Sound: On";
+  $("btnMute").textContent=AudioSys.muted?"🔇":"🔊"; $("btnMute2").textContent=t; $("btnPauseSound").textContent=t; }
+
+// ---------------- quests ----------------
+const QUEST_DEFS=[
+  {id:"q1", main:true, name:"First Steps", desc:"Meet Elder Mossback and gather 3 seeds.",
+   obj:s=>`Gather seeds (${Math.min(3,s.stats.seedsGot)}/3)`, done:s=>s.stats.seedsGot>=3, reward:{xp:20}},
+  {id:"q2", main:true, name:"New Shoots", desc:"Plant 3 planting mounds.",
+   obj:s=>`Plant mounds (${Math.min(3,s.stats.planted)}/3)`, done:s=>s.stats.planted>=3, reward:{xp:20,res:{dew:2}}},
+  {id:"q3", main:true, name:"Light the Way", desc:"Relight 2 broken lanterns.",
+   obj:s=>`Relight lanterns (${Math.min(2,s.stats.lanterns)}/2)`, done:s=>s.stats.lanterns>=2, reward:{xp:20,res:{crystals:2}}},
+  {id:"q4", main:true, name:"The Heart Tree", desc:"Restore the Heart Tree in Whispering Woods.",
+   obj:s=>`Restore the Heart Tree — ${landmarkProgressText("heartTree")}`, done:s=>s.landmarks.heartTree.done, reward:{xp:25}},
+  {id:"q5", main:true, name:"Crystal Waters", desc:"Gather 4 crystals and restore the Crystal Fountain.",
+   obj:s=>`Crystals (${Math.min(4,s.stats.crystalsGot)}/4) · Fountain — ${landmarkProgressText("fountain")}`,
+   done:s=>s.stats.crystalsGot>=4&&s.landmarks.fountain.done, reward:{xp:25,res:{dew:3}}},
+  {id:"q6", main:true, name:"Meadow Song", desc:"Find the 3 lost pollen sparkles in Golden Meadow for Pip.",
+   obj:s=>`Pollen sparkles (${Math.min(3,s.stats.pollen)}/3)`, done:s=>s.stats.pollen>=3, reward:{xp:25,res:{seeds:3}}},
+  {id:"q7", main:true, name:"Sun Arch", desc:"Restore the Sun Arch in Golden Meadow.",
+   obj:s=>`Restore the Sun Arch — ${landmarkProgressText("sunArch")}`, done:s=>s.landmarks.sunArch.done, reward:{xp:25}},
+  {id:"q8", main:true, name:"Moonlight", desc:"Harvest 3 moonpetals at Moonlight Lake.",
+   obj:s=>`Moonpetals harvested (${Math.min(3,s.stats.moonpetalsGot)}/3)`, done:s=>s.stats.moonpetalsGot>=3, reward:{xp:25,res:{dew:3}}},
+  {id:"q9", main:true, name:"Moon Shrine", desc:"Restore the Moon Shrine at Moonlight Lake.",
+   obj:s=>`Restore the Moon Shrine — ${landmarkProgressText("moonShrine")}`, done:s=>s.landmarks.moonShrine.done, reward:{xp:30}},
+  {id:"q10", main:true, name:"The Grove Breathes Again", desc:"Reach Restoration Lv 6 with all landmarks restored, then visit the Heart Tree.",
+   obj:s=>s.finaleReady?"Return to the Heart Tree ✦":`Reach Lv 6 (${s.level}/6) · Landmarks (${s.stats.landmarks}/4)`,
+   done:s=>s.finaleDone, reward:{xp:0}},
+  {id:"s_bramble", main:false, spirit:"bramble", name:"Timber!", desc:"Bring Bramble 5 wood.",
+   obj:s=>`Give Bramble 5 wood (you carry ${s.res.wood})`, done:s=>!!s.flags.sBrambleDone, reward:{xp:15,res:{crystals:3},heart:"bramble"}},
+  {id:"s_ondine", main:false, spirit:"ondine", name:"Shiny Things", desc:"Bring Ondine 4 crystals.",
+   obj:s=>`Give Ondine 4 crystals (you carry ${s.res.crystals})`, done:s=>!!s.flags.sOndineDone, reward:{xp:15,res:{dew:6},heart:"ondine"}},
+  {id:"s_pip", main:false, spirit:"pip", name:"Hide and Seek", desc:"Find Pip hiding in the meadow — 3 times!",
+   obj:s=>`Find Pip (${Math.min(3,s.flags.pipFound||0)}/3)`, done:s=>!!s.flags.sPipDone, reward:{xp:15,item:"berry",heart:"pip"}},
+  {id:"s_luna", main:false, spirit:"luna", name:"Night Watch", desc:"Relight the 3 lanterns of Moonlight Lake.",
+   obj:s=>`Lake lanterns lit (${Math.min(3,s.stats.lakeLanterns)}/3)`, done:s=>s.stats.lakeLanterns>=3, reward:{xp:15,res:{moonpetals:4},heart:"luna"}}
+];
+function landmarkProgressText(id){ const d=LANDMARK_DEFS[id], lm=G.landmarks[id]; if(lm.done) return "restored ✦";
+  const parts=[]; for(const r in d.cost){ const left=d.cost[r]-(lm.given[r]||0); if(left>0) parts.push(`${left} ${RES_META[r].name}`); }
+  return parts.length?("needs "+parts.join(", ")):"ready"; }
+function initQuests(){ G.quests={}; for(const q of QUEST_DEFS) G.quests[q.id]={state:"locked"};
+  G.quests.q1.state="active"; }
+function currentMainQuest(){ for(const q of QUEST_DEFS) if(q.main&&G.quests[q.id].state==="active") return q; return null; }
+function addXP(n){ if(n<=0) return; G.xp+=n;
+  let lv=1; for(let i=0;i<XP_LEVELS.length;i++) if(G.xp>=XP_LEVELS[i]) lv=i+1;
+  if(lv>G.level){ G.level=lv; onLevelUp(lv); }
+  updateHUD();
+}
+function onLevelUp(lv){
+  AudioSys.fanfare();
+  const unlocks={2:"Crystal Falls is open! The Dew Satchel deepens your dew gathering.",3:"Golden Meadow is open! The Swift Charm quickens your step.",
+    4:"Moonlight Lake is open! The Moon Lantern Charm reveals hidden sparkles.",5:"Grove Blessing: gathering yields +1 and nodes regrow faster.",6:"You are a Grovekeeper. The finale awaits at the Heart Tree."};
+  showBanner("✦ Restoration Level "+lv+" ✦", unlocks[lv]||"The grove glows a little brighter.");
+  burst(G.player.x,G.player.y,26,"#ffe9a8");
+  if(lv===2){ G.charms.dewSatchel=true; toast("🧰 Charm gained: Dew Satchel"); }
+  if(lv===3){ G.charms.swiftCharm=true; toast("🍃 Charm gained: Swift Charm (+25% speed)"); }
+  if(lv===4){ G.charms.moonLantern=true; toast("🏮 Charm gained: Moon Lantern Charm"); }
+  if(lv===5){ G.charms.groveBlessing=true; toast("🌟 Blessing gained: Grove Blessing"); }
+  checkFinaleReady(); saveGame();
+}
+function checkFinaleReady(){ if(!G.finaleReady&&G.level>=6&&G.stats.landmarks>=4){ G.finaleReady=true; toast("✦ The Heart Tree is calling — return to it!"); } }
+function grantReward(q){
+  const r=q.reward||{};
+  if(r.res) for(const k in r.res){ G.res[k]+=r.res[k]; floatText(G.player.x,G.player.y-30,"+"+r.res[k]+" "+RES_META[k].name,"#fff"); }
+  if(r.item==="berry"){ G.items.berry++; toast("🍇 You received a Swift Berry! (Bag → eat for speed)"); }
+  if(r.heart){ addHeart(r.heart); }
+  if(r.xp) addXP(r.xp);
+}
+function addHeart(sp){ if(G.hearts[sp]<3){ G.hearts[sp]++; toast("💗 "+SPIRIT_DEFS[sp].name+" grows fonder of you ("+G.hearts[sp]+"♥)"); } }
+function completeQuest(id){
+  const q=QUEST_DEFS.find(q=>q.id===id); if(!q||G.quests[id].state!=="active") return;
+  G.quests[id].state="done"; G.stats.questsDone++;
+  AudioSys.jingle(); showBanner("📜 Quest Complete", q.name); grantReward(q);
+  if(q.main){ const idx=QUEST_DEFS.indexOf(q); const next=QUEST_DEFS.slice(idx+1).find(n=>n.main);
+    if(next&&G.quests[next.id].state==="locked"){ G.quests[next.id].state="active"; toast("New quest: "+next.name); } }
+  updateQuestTracker(); saveGame();
+}
+function checkQuests(){ for(const q of QUEST_DEFS){ const st=G.quests[q.id]; if(st&&st.state==="active"&&q.done(G)) completeQuest(q.id); } }
+// ---------------- fx helpers ----------------
+const particles=[]; const MAXP=300;
+for(let i=0;i<MAXP;i++) particles.push({alive:false,x:0,y:0,vx:0,vy:0,life:0,maxLife:1,size:2,color:"#fff"});
+function burst(x,y,n,color){ const mul=presetCfg().pMul; n=Math.max(1,Math.round(n*mul));
+  for(const p of particles){ if(n<=0) break; if(p.alive) continue; n--;
+    p.alive=true; p.x=x; p.y=y; const a=Math.random()*6.283, sp=30+Math.random()*110;
+    p.vx=Math.cos(a)*sp; p.vy=Math.sin(a)*sp-40; p.maxLife=0.6+Math.random()*0.7; p.life=p.maxLife;
+    p.size=2+Math.random()*3.5; p.color=color; } }
+function sparkleTrail(x,y,color){ for(const p of particles){ if(p.alive) continue;
+  p.alive=true; p.x=x+(Math.random()-0.5)*22; p.y=y+(Math.random()-0.5)*22; p.vx=0; p.vy=-14-Math.random()*16;
+  p.maxLife=0.5+Math.random()*0.4; p.life=p.maxLife; p.size=1.6+Math.random()*2; p.color=color; return; } }
+function updateParticles(dt){ for(const p of particles){ if(!p.alive) continue; p.life-=dt; if(p.life<=0){ p.alive=false; continue; }
+  p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=60*dt; p.vx*=0.98; } }
+function floatText(x,y,text,color){ const el=document.createElement("div"); el.className="floatTxt"; el.textContent=text;
+  el.style.color=color||"#fff"; const r=worldToScreen(x,y); el.style.left=(r.x-20)+"px"; el.style.top=(r.y-14)+"px";
+  $("floatLayer").appendChild(el); setTimeout(()=>el.remove(),1200); }
+function worldToScreen(x,y){ return {x:x-G.cam.x, y:y-G.cam.y}; }
+let toastQ=[];
+function toast(msg){ const el=document.createElement("div"); el.className="toast"; el.textContent=msg;
+  $("toasts").appendChild(el); setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .4s"; setTimeout(()=>el.remove(),420); },3400);
+  while($("toasts").children.length>4) $("toasts").firstChild.remove(); }
+let bannerTimer=null;
+function showBanner(title,sub){ const b=$("banner"); b.querySelector(".bt").textContent=title; b.querySelector(".bs").textContent=sub||"";
+  b.classList.add("show"); clearTimeout(bannerTimer); bannerTimer=setTimeout(()=>b.classList.remove("show"),3200); }
+
+// ---------------- interaction ----------------
+let channel=null; // {target, t, dur}
+function nearestInteractable(){
+  if(!G||!G.started) return null;
+  const px=G.player.x, py=G.player.y; let best=null, bd=76;
+  const consider=(kind,obj,x,y,label)=>{ const d=dist(px,py,x,y); if(d<bd){ bd=d; best={kind,obj,x,y,label}; } };
+  for(const n of G.nodes){ if(n.state!=="ready") continue; if(n.hidden&&!G.charms.moonLantern) continue;
+    consider("node",n,n.x,n.y,(n.type==="wood"?"Gather Wood":"Gather "+RES_META[n.type].name)); }
+  for(const m of G.mounds){ if(m.state==="empty") consider("mound",m,m.x,m.y,"Plant a "+m.flower+" seed (1 🌰)");
+    else if(moundStage(m)>=3) consider("harvest",m,m.x,m.y,"Harvest "+m.flower); }
+  for(const t of G.rtrees) if(t.state==="withered") consider("tree",t,t.x,t.y,"Restore tree (2 🪵 + 1 💧)");
+  for(const l of G.lanterns) if(l.state==="broken") consider("lantern",l,l.x,l.y,"Relight lantern (1 💎 + 1 💧)");
+  for(const id in LANDMARK_DEFS){ const d=LANDMARK_DEFS[id], lm=G.landmarks[id]; if(!lm.done) consider("landmark",lm,d.x,d.y+10,"Restore "+d.name); }
+  for(const id in SPIRIT_DEFS){ const p=G.spiritPos[id]; consider("spirit",{id},p.x,p.y,"Talk to "+SPIRIT_DEFS[id].name); }
+  for(const s of G.sparkles) if(!s.taken) consider("sparkle",s,s.x,s.y,"Catch pollen sparkle");
+  if(G.finaleReady&&!G.finaleDone) consider("finale",null,1200,860,"Commune with the Heart Tree ✦");
+  return best;
+}
+function moundStage(m){ if(m.state!=="planted") return 0; const t=(G.time-m.plantedAt); return t<7?1:(t<14?2:3); }
+function payCost(cost){ for(const r in cost) if(G.res[r]<cost[r]) return false; for(const r in cost) G.res[r]-=cost[r]; return true; }
+function costText(cost){ return Object.keys(cost).map(r=>cost[r]+" "+RES_META[r].icon).join(" + "); }
+
+function startInteract(){
+  if(!G||!G.started||dlg.open||ui.paused||ui.panel) return;
+  const it=nearestInteractable(); if(!it) return;
+  if(it.kind==="node"){ channel={target:it, t:0, dur:0.8}; }
+  else doInteract(it);
+}
+function doInteract(it){
+  const p=G.player;
+  switch(it.kind){
+    case "mound": {
+      if(G.res.seeds<1){ toast("You need 1 🌰 Seed to plant."); return; }
+      G.res.seeds--; it.obj.state="planted"; it.obj.plantedAt=G.time; G.stats.planted++;
+      AudioSys.chime(it.x); burst(it.x,it.y,10,"#bfe3c8"); floatText(it.x,it.y-24,"🌱 Planted "+it.obj.flower,"#dff0da");
+      if(!G.flags.coachPlant){ G.flags.coachPlant=true; toast("🌱 It will bloom in ~20s. Harvest blooms for Cut Flowers!"); }
+      addXP(8); afterAction(); break; }
+    case "harvest": {
+      const m=it.obj; G.res.flowers++; G.collection[m.flower]=true;
+      if(m.flower==="Moonpetal"){ G.res.moonpetals++; G.stats.moonpetalsGot++; floatText(m.x,m.y-40,"+1 🌙 Moonpetal","#e6ddff"); }
+      m.state="empty"; AudioSys.chime(it.x); burst(m.x,m.y,12,FLOWER_COLORS[m.flower]);
+      floatText(m.x,m.y-24,"+1 🌸 Cut Flower ("+m.flower+")","#ffe3ee");
+      toast("🌷 Garden Collection: "+FLOWER_TYPES.filter(f=>G.collection[f]).length+"/6 flowers grown");
+      addXP(4); afterAction(); break; }
+    case "tree": {
+      if(!payCost({wood:2,dew:1})){ toast("Needs 2 🪵 Wood + 1 💧 Dew."); return; }
+      it.obj.state="bloomed"; G.stats.trees++; AudioSys.restore(it.x); burst(it.x,it.y-20,22,"#f2c9dd");
+      floatText(it.x,it.y-46,"🌸 Tree restored!","#ffe3ee"); addXP(12); afterAction(); break; }
+    case "lantern": {
+      if(!payCost({crystals:1,dew:1})){ toast("Needs 1 💎 Crystal + 1 💧 Dew."); return; }
+      it.obj.state="lit"; G.stats.lanterns++; if(it.obj.region==="lake") G.stats.lakeLanterns++;
+      AudioSys.shimmer(it.x); burst(it.x,it.y-16,16,"#ffe9a8"); floatText(it.x,it.y-34,"🏮 Lantern lit!","#ffedb8");
+      addXP(10); afterAction(); break; }
+    case "landmark": contributeLandmark(it.obj); break;
+    case "spirit": openSpiritDialogue(it.obj.id); break;
+    case "sparkle": {
+      it.obj.taken=true; G.stats.pollen++; AudioSys.chime(it.x); burst(it.x,it.y,14,"#ffe9a8");
+      floatText(it.x,it.y-24,"✨ Pollen sparkle! ("+G.stats.pollen+"/3)","#ffedb8"); addXP(5); afterAction(); break; }
+    case "finale": runFinale(); break;
+  }
+}
+function contributeLandmark(lm){
+  const d=LANDMARK_DEFS[lm.id]; let gaveAny=false;
+  for(const r in d.cost){ const need=d.cost[r]-(lm.given[r]||0); if(need<=0) continue;
+    const give=Math.min(need,G.res[r]); if(give>0){ G.res[r]-=give; lm.given[r]=(lm.given[r]||0)+give; gaveAny=true; addXP(give); } }
+  if(!gaveAny){ toast(d.name+" still needs: "+landmarkProgressText(lm.id).replace("needs ","")); updateHUD(); return; }
+  AudioSys.restore(d.x); burst(d.x,d.y,18,"#ffe9a8"); updateHUD();
+  const complete=Object.keys(d.cost).every(r=>(lm.given[r]||0)>=d.cost[r]);
+  if(complete){ lm.done=true; G.stats.landmarks++; addXP(50); AudioSys.fanfare();
+    burst(d.x,d.y-30,60,"#ffe9a8"); burst(d.x,d.y,40,"#f2c9dd");
+    showBanner("✦ Landmark Restored ✦", d.name+" blooms with light once more!");
+    if(d.chapterTo&&G.chapter<d.chapterTo){ G.chapter=d.chapterTo;
+      setTimeout(()=>showBanner("📖 Chapter "+G.chapter, ["","Awakening","Crystal Waters","Meadow's Song","Moonlight Returns","Heart of the Grove"][G.chapter]),3400); }
+    checkFinaleReady();
+  } else toast(d.name+": "+landmarkProgressText(lm.id));
+  afterAction();
+}
+function finishGather(node){
+  const bonus=G.charms.groveBlessing?1:0;
+  let amt=1+Math.floor(Math.random()*2)+bonus; // 1..2 (+1 blessing)
+  if(node.type==="dew"&&G.charms.dewSatchel) amt+=1;
+  if(node.type==="seeds") amt+=1; // pods are generous: 2..3
+  G.res[node.type]+=amt; G.stats.gathered++;
+  if(node.type==="seeds") G.stats.seedsGot+=amt;
+  if(node.type==="crystals") G.stats.crystalsGot+=amt;
+  node.state="depleted";
+  const base=node.type==="dew"?45:60;
+  node.respawnAt=G.time+(base+Math.random()*30)*(G.charms.groveBlessing?0.7:1);
+  AudioSys.pop(node.x); burst(node.x,node.y,9,node.type==="crystals"?"#bfe8f2":node.type==="dew"?"#cfeaff":"#dff0da");
+  floatText(node.x,node.y-26,"+"+amt+" "+RES_META[node.type].icon+" "+RES_META[node.type].name,"#fff");
+  if(!G.flags.coachGather){ G.flags.coachGather=true; toast("Gather from glowing nodes to stock your bag 🎒"); }
+  addXP(3); afterAction();
+}
+function afterAction(){ updateHUD(); checkQuests(); updateQuestTracker(); saveGame(); }
+
+// ---------------- dialogue ----------------
+const dlg={open:false, spirit:null, lines:[], idx:0, charT:0, typing:false, choices:null, mode:"lines"};
+function drawPortrait(kind,color){
+  const c=$("dlgPortrait"), x=c.getContext("2d"); x.clearRect(0,0,64,64);
+  x.fillStyle="#eaf3e2"; x.fillRect(0,0,64,64); x.fillStyle=color;
+  const cx=32, cy=36;
+  if(kind==="deer"){ x.beginPath(); x.ellipse(cx,cy,15,17,0,0,6.29); x.fill();
+    x.strokeStyle="#7a6742"; x.lineWidth=3; x.beginPath(); x.moveTo(22,22); x.quadraticCurveTo(12,8,8,6); x.moveTo(42,22); x.quadraticCurveTo(52,8,56,6); x.stroke();
+    x.fillStyle="#cbb98d"; x.beginPath(); x.ellipse(cx,cy+8,7,6,0,0,6.29); x.fill(); }
+  else if(kind==="hedgehog"){ x.beginPath(); x.arc(cx,cy+4,19,0,6.29); x.fill();
+    x.fillStyle="#e8d3ae"; x.beginPath(); x.ellipse(cx,cy+9,11,10,0,0,6.29); x.fill(); }
+  else if(kind==="otter"){ x.beginPath(); x.ellipse(cx,cy,16,15,0,0,6.29); x.fill();
+    x.beginPath(); x.arc(19,22,6,0,6.29); x.arc(45,22,6,0,6.29); x.fill();
+    x.fillStyle="#dceef7"; x.beginPath(); x.ellipse(cx,cy+7,8,6,0,0,6.29); x.fill(); }
+  else if(kind==="fox"){ x.beginPath(); x.moveTo(16,20); x.lineTo(26,38); x.lineTo(10,36); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(48,20); x.lineTo(38,38); x.lineTo(54,36); x.closePath(); x.fill();
+    x.beginPath(); x.ellipse(cx,cy+2,15,14,0,0,6.29); x.fill();
+    x.fillStyle="#fff2df"; x.beginPath(); x.ellipse(cx,cy+9,8,6,0,0,6.29); x.fill(); }
+  else { x.beginPath(); x.ellipse(cx,cy,16,17,0,0,6.29); x.fill(); // owl
+    x.fillStyle="#efe9fb"; x.beginPath(); x.ellipse(cx-6,cy-1,6,7,0,0,6.29); x.ellipse(cx+6,cy-1,6,7,0,0,6.29); x.fill(); }
+  x.fillStyle="#3a3428"; x.beginPath(); x.arc(cx-5,cy-2,2.1,0,6.29); x.arc(cx+5,cy-2,2.1,0,6.29); x.fill();
+  x.fillStyle="#3a3428"; x.beginPath(); x.arc(cx,cy+4,1.8,0,6.29); x.fill();
+}
+function openDialogue(spiritId, lines, after){
+  dlg.open=true; dlg.spirit=spiritId; dlg.lines=lines; dlg.idx=0; dlg.choices=null; dlg.mode="lines"; dlg.after=after||null;
+  const d=SPIRIT_DEFS[spiritId];
+  $("dlgName").textContent=d.name; drawPortrait(d.kind,d.color);
+  $("dlgHearts").textContent="💗".repeat(G.hearts[spiritId])+"🤍".repeat(3-G.hearts[spiritId]);
+  $("dialogue").classList.add("show"); startDlgLine();
+}
+function startDlgLine(){ dlg.charT=0; dlg.typing=true; $("dlgText").textContent=""; $("dlgChoices").innerHTML=""; dlg.choices=null; }
+function advanceDialogue(){
+  if(!dlg.open) return;
+  if(dlg.typing){ dlg.charT=1e6; return; }
+  if(dlg.choices) return; // must pick a choice
+  AudioSys.blip(); dlg.idx++;
+  if(dlg.idx>=dlg.lines.length){ showSpiritChoices(); } else startDlgLine();
+}
+function closeDialogue(){ dlg.open=false; $("dialogue").classList.remove("show"); const a=dlg.after; dlg.after=null; dlg.spirit=null; if(a) a(); saveGame(); }
+function dlgChoice(label, fn, disabled){
+  const b=document.createElement("button"); b.className="btn small"; b.textContent=label; b.disabled=!!disabled;
+  b.addEventListener("click",()=>{ AudioSys.click(); fn(); }); $("dlgChoices").appendChild(b);
+}
+function showSpiritChoices(){
+  const id=dlg.spirit, d=SPIRIT_DEFS[id]; dlg.choices=true; $("dlgText").textContent="…";
+  $("dlgHearts").textContent="💗".repeat(G.hearts[id])+"🤍".repeat(3-G.hearts[id]);
+  const qid="s_"+id;
+  if(id!=="mossback"&&QUEST_DEFS.find(q=>q.id===qid)&&G.quests[qid].state==="available"){
+    dlgChoice("Accept quest: "+QUEST_DEFS.find(q=>q.id===qid).name, ()=>{ G.quests[qid].state="active";
+      if(qid==="s_pip") startHideAndSeek();
+      toast("New quest: "+QUEST_DEFS.find(q=>q.id===qid).name); updateQuestTracker(); closeDialogue(); });
+  }
+  if(id==="bramble"&&G.quests.s_bramble.state==="active"&&!G.flags.sBrambleDone)
+    dlgChoice("Give 5 🪵 Wood", ()=>{ if(G.res.wood>=5){ G.res.wood-=5; G.flags.sBrambleDone=true; dlg.lines=["Five beautiful sticks! You're a true friend of the forest. Take these crystals — found 'em in a stump!"]; dlg.idx=0; dlg.choices=null; startDlgLine(); checkQuests(); updateHUD(); } else toast("You need 5 wood."); }, G.res.wood<5);
+  if(id==="ondine"&&G.quests.s_ondine.state==="active"&&!G.flags.sOndineDone)
+    dlgChoice("Give 4 💎 Crystals", ()=>{ if(G.res.crystals>=4){ G.res.crystals-=4; G.flags.sOndineDone=true; dlg.lines=["Ooh, sparkly! The falls will sing again. Here — dew, fresh from the deepest pool!"]; dlg.idx=0; dlg.choices=null; startDlgLine(); checkQuests(); updateHUD(); } else toast("You need 4 crystals."); }, G.res.crystals<4);
+  const cd=(G.giftCd[id]||0)-G.time;
+  dlgChoice("🎁 Offer a Cut Flower", ()=>{ if(G.res.flowers>=1&&cd<=0){ G.res.flowers--; G.giftCd[id]=G.time+60; G.stats.gifts++;
+      addHeart(id); dlg.lines=["For me? Oh… thank you, Guardian. The grove feels warmer already."]; dlg.idx=0; dlg.choices=null; startDlgLine(); updateHUD(); saveGame(); }
+    else if(cd>0) toast("They are still admiring your last flower."); else toast("You need a 🌸 Cut Flower (harvest a fully-grown bloom)."); },
+    G.res.flowers<1||cd>0);
+  dlgChoice("Bye 👋", ()=>closeDialogue());
+}
+function openSpiritDialogue(id){
+  AudioSys.init(); G.metSpirits[id]=true;
+  const d=SPIRIT_DEFS[id];
+  // make this spirit's side quest available on first meeting
+  const qid="s_"+id;
+  if(QUEST_DEFS.find(q=>q.id===qid)&&G.quests[qid].state==="locked") G.quests[qid].state="available";
+  if(id==="pip"&&G.quests.s_pip.state==="active"){ foundPip(); return; }
+  let lines=d.lines.slice();
+  if(id==="mossback"){
+    if(G.finaleReady&&!G.finaleDone) lines=["The Heart Tree glows, Grovekeeper. Place your hands upon its bark — the finale is yours."];
+    else if(!G.flags.introDone) lines=d.lines.slice();
+    else lines=["The grove breathes easier with every kindness, Guardian.","Restore the four landmarks, grow strong in Restoration, and the forest will bloom as one."];
+  }
+  openDialogue(id, lines, null);
+}
+function foundPip(){
+  G.flags.pipFound=(G.flags.pipFound||0)+1; AudioSys.jingle();
+  burst(G.spiritPos.pip.x,G.spiritPos.pip.y,18,"#ffd9a8");
+  if(G.flags.pipFound>=3){ G.flags.sPipDone=true; addHeart("pip");
+    openDialogue("pip",["You found me ALL three times! Okay, you're the best seeker ever.","Here — a Swift Berry from my secret bush. Eat it when you need to zoom!"],null);
+    checkQuests();
+  } else {
+    openDialogue("pip",["Eek! Found! Okay okay — I'm hiding again. Somewhere in the meadow… ("+G.flags.pipFound+"/3)"],()=>movePipToNextSpot());
+  }
+  updateQuestTracker();
+}
+function startHideAndSeek(){ G.flags.pipFound=0; movePipToNextSpot(); toast("Pip dashed off to hide in the meadow!"); }
+function movePipToNextSpot(){ G.pipSpot=(G.pipSpot+1)%PIP_SPOTS.length; const s=PIP_SPOTS[G.pipSpot]; G.spiritPos.pip={x:s.x,y:s.y}; }
+function runFinale(){
+  G.finaleDone=true; AudioSys.fanfare(); checkQuests();
+  finaleWaves.push({x:1200,y:860,r:10,t:0});
+  setTimeout(()=>{ const s=G.stats;
+    $("finaleStats").innerHTML=
+      "🌱 Resources gathered: <b>"+s.gathered+"</b><br>🌷 Mounds planted: <b>"+s.planted+"</b><br>"+
+      "🌸 Trees restored: <b>"+s.trees+"</b> · 🏮 Lanterns lit: <b>"+s.lanterns+"</b><br>"+
+      "✦ Landmarks restored: <b>"+s.landmarks+"/4</b> · 📜 Quests done: <b>"+s.questsDone+"</b><br>"+
+      "🌷 Garden collection: <b>"+FLOWER_TYPES.filter(f=>G.collection[f]).length+"/6</b> · ⏱ Time in grove: <b>"+Math.floor(G.playSecs/60)+" min</b>";
+    $("finaleScreen").classList.add("show"); saveGame();
+  },2600);
+}
+const finaleWaves=[];
+// ---------------- rendering ----------------
+const canvas=$("gameCanvas"), ctx=canvas.getContext("2d");
+let viewW=0, viewH=0, DPR=1;
+function resize(){
+  const cfg=presetCfg(); DPR=Math.min(window.devicePixelRatio||1, cfg.dpr);
+  viewW=innerWidth; viewH=innerHeight;
+  canvas.width=Math.round(viewW*DPR); canvas.height=Math.round(viewH*DPR);
+  canvas.style.width=viewW+"px"; canvas.style.height=viewH+"px";
+  resetJoystick();
+}
+addEventListener("resize",resize); addEventListener("orientationchange",()=>setTimeout(resize,60));
+
+let groundCanvas=null;
+function prerenderGround(){
+  const S=0.5; groundCanvas=document.createElement("canvas");
+  groundCanvas.width=WORLD_W*S; groundCanvas.height=WORLD_H*S;
+  const g=groundCanvas.getContext("2d"); g.scale(S,S);
+  const rng=mulberry32(777);
+  for(const rn in REGIONS){ const R=REGIONS[rn];
+    g.fillStyle=R.ground; g.fillRect(R.x,R.y,R.w,R.h);
+    for(let i=0;i<130;i++){ g.fillStyle=R.ground2; g.globalAlpha=0.25+rng()*0.3;
+      const rx=R.x+rng()*R.w, ry=R.y+rng()*R.h, rr=30+rng()*110;
+      g.beginPath(); g.ellipse(rx,ry,rr,rr*0.6,rng()*3,0,6.29); g.fill(); }
+    g.globalAlpha=1;
+    for(let i=0;i<900;i++){ const x=R.x+rng()*R.w, y=R.y+rng()*R.h; const t=rng();
+      if(t<0.55){ g.strokeStyle="rgba(70,110,60,0.5)"; g.lineWidth=2; g.beginPath();
+        g.moveTo(x,y); g.lineTo(x-3,y-6-rng()*4); g.moveTo(x,y); g.lineTo(x+3,y-6-rng()*4); g.stroke(); }
+      else if(t<0.8){ g.fillStyle="rgba(255,255,255,0.20)"; g.beginPath(); g.arc(x,y,1.6+rng()*1.6,0,6.29); g.fill(); }
+      else { g.fillStyle=["#f6d9e4","#fdf3c9","#e4dcf7"][rng()*3|0]; g.globalAlpha=0.75; g.beginPath(); g.arc(x,y,2.2,0,6.29); g.fill(); g.globalAlpha=1; } }
+  }
+  // dirt paths
+  g.strokeStyle="#c9b184"; g.lineCap="round"; g.globalAlpha=0.55;
+  const path=(pts,w)=>{ g.lineWidth=w; g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); g.stroke(); };
+  path([[1200,1120],[1200,900]],26);
+  path([[1200,900],[2400,900]],20); path([[2400,900],[3600,1080]],20);
+  path([[1200,900],[1200,1800]],20); path([[1200,1800],[1200,2720]],20);
+  path([[3600,1080],[3600,1800]],20); path([[3600,1800],[3650,3300]],20);
+  path([[1200,2720],[2400,2700]],20); path([[2400,2700],[3650,3300]],20);
+  g.globalAlpha=1;
+  // water base (deep) under animated surface
+  for(const w of WATERS){ g.fillStyle="#5f93ad"; g.fillRect(w.x-6,w.y-6,w.w+12,w.h+12); g.fillStyle="#6fa5c0"; g.fillRect(w.x,w.y,w.w,w.h); }
+  // waterfall cliff
+  g.fillStyle="#8d9a90"; g.fillRect(2980,180,1240,130); g.fillStyle="#a7b3a6"; g.fillRect(2980,180,1240,26);
+}
+function onScreen(x,y,w,h){ return x+w>G.cam.x-80&&x<G.cam.x+viewW+80&&y+h>G.cam.y-80&&y<G.cam.y+viewH+80; }
+function drawWater(t){
+  for(const w of WATERS){
+    if(!onScreen(w.x,w.y,w.w,w.h)) continue;
+    ctx.fillStyle="#79aec9"; ctx.fillRect(w.x,w.y,w.w,w.h);
+    ctx.strokeStyle="rgba(255,255,255,0.35)"; ctx.lineWidth=2; ctx.beginPath();
+    for(let i=0;i<5;i++){ const yy=w.y+18+i*(w.h-30)/4+Math.sin(t*1.4+i*1.7+w.x)*3;
+      for(let x=w.x+10;x<w.x+w.w-10;x+=46){ const xx=x+Math.sin(t*0.9+i)*6; ctx.moveTo(xx,yy); ctx.quadraticCurveTo(xx+11,yy-5,xx+22,yy); } }
+    ctx.stroke();
+    if(presetCfg().glow){ ctx.fillStyle="rgba(255,255,255,0.5)";
+      for(let i=0;i<4;i++){ const sx=w.x+((t*23+i*317)%Math.max(40,w.w-30))+10, sy=w.y+((i*197+t*11)%Math.max(30,w.h-20))+8;
+        ctx.beginPath(); ctx.arc(sx,sy,2,0,6.29); ctx.fill(); } }
+  }
+  const fx=2980, fy=180, fw=1240, fh=140;
+  if(onScreen(fx,fy,fw,fh+700)){
+    ctx.fillStyle="#8fa8c9"; ctx.fillRect(fx,fy,fw,fh);
+    ctx.fillStyle="rgba(230,245,255,0.85)";
+    for(let x=fx+14;x<fx+fw-10;x+=34){ const off=(t*160+x)%(fh+30); ctx.fillRect(x, fy+off-26, 9, 26); }
+    ctx.fillStyle="rgba(255,255,255,0.5)"; ctx.fillRect(fx,300,fw,16);
+  }
+  drawBridge(3000,520,1200,60); drawBridge(2900,2700,1500,60);
+}
+function drawBridge(x,y,w,h){
+  if(!onScreen(x,y,w,h)) return;
+  ctx.fillStyle="#a98f66"; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle="#967c55"; for(let px=x+4;px<x+w-8;px+=30) ctx.fillRect(px,y+4,20,h-8);
+  ctx.fillStyle="#7d6745"; ctx.fillRect(x,y,w,5); ctx.fillRect(x,y+h-5,w,5);
+}
+function drawTreeShape(x,y,s,bloomed,withery){
+  const cfg=presetCfg();
+  if(cfg.shadows){ ctx.fillStyle="rgba(50,70,40,0.25)"; ctx.beginPath(); ctx.ellipse(x,y+16*s,26*s,9*s,0,0,6.29); ctx.fill(); }
+  ctx.fillStyle="#7a5f43"; ctx.fillRect(x-4*s,y-2*s,8*s,20*s);
+  if(withery){ ctx.strokeStyle="#9a8d7a"; ctx.lineWidth=3.4*s; ctx.beginPath();
+    ctx.moveTo(x,y-4*s); ctx.quadraticCurveTo(x-16*s,y-22*s,x-24*s,y-30*s);
+    ctx.moveTo(x,y-6*s); ctx.quadraticCurveTo(x+4*s,y-26*s,x+16*s,y-34*s);
+    ctx.moveTo(x,y-2*s); ctx.quadraticCurveTo(x+18*s,y-14*s,x+26*s,y-16*s); ctx.stroke(); return; }
+  const cols=bloomed?["#86b06f","#9cc184","#f2c9dd"]:["#6f9e5f","#82b06f","#9cc184"];
+  ctx.fillStyle=cols[0]; ctx.beginPath(); ctx.arc(x,y-24*s,24*s,0,6.29); ctx.fill();
+  ctx.fillStyle=cols[1]; ctx.beginPath(); ctx.arc(x-15*s,y-14*s,16*s,0,6.29); ctx.arc(x+15*s,y-14*s,16*s,0,6.29); ctx.fill();
+  ctx.fillStyle=cols[2]; ctx.beginPath(); ctx.arc(x,y-34*s,13*s,0,6.29); ctx.fill();
+  if(bloomed){ ctx.fillStyle="#f6d9e4"; for(let i=0;i<5;i++){ const a=i*1.7+x; ctx.beginPath(); ctx.arc(x+Math.cos(a)*16*s,y-24*s+Math.sin(a)*10*s,2.4*s,0,6.29); ctx.fill(); } }
+}
+function drawNode(n,t){
+  const bob=Math.sin(t*2.2+n.phase)*3;
+  if(n.state==="depleted"){ ctx.globalAlpha=0.3; }
+  if(n.type==="seeds"){ ctx.fillStyle="#8a6f4d"; ctx.beginPath(); ctx.ellipse(n.x,n.y,11,8,0,0,6.29); ctx.fill();
+    ctx.fillStyle="#c9a86a"; ctx.beginPath(); ctx.ellipse(n.x,n.y-3+bob*0.4,7,5,0,0,6.29); ctx.fill();
+    ctx.fillStyle="#e8d194"; ctx.beginPath(); ctx.arc(n.x-2,n.y-5+bob*0.4,2,0,6.29); ctx.arc(n.x+3,n.y-4+bob*0.4,1.7,0,6.29); ctx.fill(); }
+  else if(n.type==="wood"){ ctx.fillStyle="#8a6f4d"; ctx.fillRect(n.x-16,n.y-5,32,10);
+    ctx.fillStyle="#a98f66"; ctx.fillRect(n.x-16,n.y-5,32,4); ctx.fillStyle="#c9b184"; ctx.beginPath(); ctx.ellipse(n.x+14,n.y,4,5,0,0,6.29); ctx.fill(); }
+  else if(n.type==="crystals"){ ctx.fillStyle="#7fc6d9";
+    ctx.beginPath(); ctx.moveTo(n.x-10,n.y+8); ctx.lineTo(n.x-5,n.y-12+bob*0.3); ctx.lineTo(n.x,n.y+8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#a8e0e8"; ctx.beginPath(); ctx.moveTo(n.x,n.y+8); ctx.lineTo(n.x+5,n.y-17+bob*0.3); ctx.lineTo(n.x+11,n.y+8); ctx.closePath(); ctx.fill();
+    if(presetCfg().glow){ ctx.fillStyle="rgba(168,224,232,0.25)"; ctx.beginPath(); ctx.arc(n.x,n.y,20,0,6.29); ctx.fill(); } }
+  else if(n.type==="dew"){
+    if(presetCfg().glow){ const gr=ctx.createRadialGradient(n.x,n.y+bob,1,n.x,n.y+bob,16); gr.addColorStop(0,"rgba(200,235,255,0.75)"); gr.addColorStop(1,"rgba(200,235,255,0)");
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(n.x,n.y+bob,16,0,6.29); ctx.fill(); }
+    ctx.fillStyle="#bfe3ff"; ctx.beginPath(); ctx.arc(n.x,n.y+bob,4.4,0,6.29); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(n.x-1.4,n.y-1.4+bob,1.5,0,6.29); ctx.fill(); }
+  ctx.globalAlpha=1;
+}
+function drawMound(m,t){
+  ctx.fillStyle="#8a7156"; ctx.beginPath(); ctx.ellipse(m.x,m.y,17,11,0,0,6.29); ctx.fill();
+  ctx.fillStyle="#755d45"; ctx.beginPath(); ctx.ellipse(m.x,m.y-2,12,7,0,0,6.29); ctx.fill();
+  if(m.state==="planted"){ const st=moundStage(m), col=FLOWER_COLORS[m.flower];
+    if(st>=1){ ctx.strokeStyle="#5d8a4f"; ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(m.x,m.y-2); ctx.quadraticCurveTo(m.x+2,m.y-10,m.x,m.y-13); ctx.stroke();
+      ctx.fillStyle="#7fb069"; ctx.beginPath(); ctx.ellipse(m.x-4,m.y-9,4,2.4,-0.6,0,6.29); ctx.ellipse(m.x+4,m.y-11,4,2.4,0.6,0,6.29); ctx.fill(); }
+    if(st>=2){ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(m.x,m.y-15,3.4,0,6.29); ctx.fill(); }
+    if(st>=3){ const bob=Math.sin(t*2+m.x)*1.4;
+      for(let i=0;i<5;i++){ const a=i/5*6.283; ctx.fillStyle=col; ctx.beginPath();
+        ctx.ellipse(m.x+Math.cos(a)*5.4,m.y-16+bob+Math.sin(a)*5.4,4.6,3.2,a,0,6.29); ctx.fill(); }
+      ctx.fillStyle="#fff3b8"; ctx.beginPath(); ctx.arc(m.x,m.y-16+bob,3.4,0,6.29); ctx.fill();
+      if(presetCfg().glow&&Math.random()<0.06) sparkleTrail(m.x,m.y-16,"#fff3b8"); } }
+}
+function drawLantern(l,t){
+  ctx.fillStyle="#6d5b43"; ctx.fillRect(l.x-2.4,l.y-16,4.8,26);
+  ctx.fillStyle="#54452f"; ctx.fillRect(l.x-7,l.y-20,14,5);
+  if(l.state==="lit"){ const R=l.region==="lake"?86:64;
+    if(presetCfg().glow){ const gr=ctx.createRadialGradient(l.x,l.y-9,2,l.x,l.y-9,R); gr.addColorStop(0,"rgba(255,220,140,0.5)"); gr.addColorStop(1,"rgba(255,220,140,0)");
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(l.x,l.y-9,R,0,6.29); ctx.fill(); }
+    ctx.fillStyle="#ffca66"; ctx.fillRect(l.x-5,l.y-15,10,11);
+    ctx.fillStyle="#ffe9a8"; ctx.fillRect(l.x-2.6,l.y-13,5.2,7);
+    if(Math.random()<0.05) sparkleTrail(l.x,l.y-10,"#ffe9a8");
+  } else { ctx.fillStyle="#7d7466"; ctx.fillRect(l.x-5,l.y-15,10,11); ctx.strokeStyle="#54452f"; ctx.strokeRect(l.x-5,l.y-15,10,11);
+    ctx.strokeStyle="rgba(60,50,40,0.7)"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(l.x-5,l.y-15); ctx.lineTo(l.x+5,l.y-4); ctx.stroke(); }
+}
+function drawGate(gd,t){
+  const open=gateOpen(gd);
+  if(gd.id==="falls"){
+    ctx.fillStyle="#9aa3a0";
+    if(!open){ for(let i=0;i<5;i++){ const bx=gd.x+8+(i%3)*24, by=gd.y+14+((i/3)|0)*44+((i*13)%9);
+      ctx.beginPath(); ctx.ellipse(bx,by,15,11,i,0,6.29); ctx.fill(); } ctx.fillStyle="#7e8884";
+      ctx.beginPath(); ctx.ellipse(gd.x+38,gd.y+52,17,12,0.4,0,6.29); ctx.fill(); }
+    else { ctx.fillStyle="#9aa3a0"; ctx.beginPath(); ctx.ellipse(gd.x+8,gd.y+16,11,8,0,0,6.29); ctx.ellipse(gd.x+70,gd.y+92,11,8,0,0,6.29); ctx.fill(); }
+  } else if(gd.id==="meadow"||gd.id==="lakeW"){
+    ctx.fillStyle="#7a5f43"; ctx.fillRect(gd.x+6,gd.y,7,gd.h); ctx.fillRect(gd.x+gd.w-13,gd.y,7,gd.h);
+    if(!open){ ctx.strokeStyle="#5d7350"; ctx.lineWidth=5; ctx.beginPath();
+      for(let i=0;i<4;i++){ const yy=gd.y+10+i*(gd.h-20)/3; ctx.moveTo(gd.x+8,yy); ctx.quadraticCurveTo(gd.x+gd.w/2,yy+((i%2)?12:-12),gd.x+gd.w-8,yy+4); } ctx.stroke();
+      ctx.fillStyle="#86a860"; for(let i=0;i<7;i++){ ctx.beginPath(); ctx.ellipse(gd.x+14+((i*37)%(gd.w-26)),gd.y+10+((i*23)%(gd.h-18)),6,3.6,i,0,6.29); ctx.fill(); } }
+    else { ctx.strokeStyle="#86a860"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(gd.x+8,gd.y+4); ctx.quadraticCurveTo(gd.x+gd.w/2,gd.y-8,gd.x+gd.w-8,gd.y+4); ctx.stroke(); }
+  } else {
+    ctx.fillStyle="#9aa3a0"; ctx.fillRect(gd.x+2,gd.y,16,gd.h); ctx.fillRect(gd.x+gd.w-18,gd.y,16,gd.h); ctx.fillRect(gd.x+2,gd.y,gd.w-4,15);
+    if(!open){ ctx.fillStyle="#8a9290"; for(let i=0;i<4;i++){ ctx.beginPath(); ctx.ellipse(gd.x+26+(i%2)*36,gd.y+34+((i/2)|0)*26,14,10,i,0,6.29); ctx.fill(); } }
+  }
+  if(!open){ const cx=gd.x+gd.w/2, cy=gd.y-14+Math.sin(t*2)*2;
+    ctx.fillStyle="rgba(255,246,229,0.92)"; ctx.beginPath(); ctx.arc(cx,cy,11,0,6.29); ctx.fill();
+    ctx.font="12px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("🔒",cx,cy+1); }
+}
+function drawLandmark(id,t){
+  const d=LANDMARK_DEFS[id], lm=G.landmarks[id], x=d.x, y=d.y;
+  const prog=()=>{ let got=0,tot=0; for(const r in d.cost){ got+=lm.given[r]||0; tot+=d.cost[r]; } return tot?got/tot:0; };
+  if(id==="heartTree"){
+    if(lm.done){ drawTreeShape(x,y+6,2.6,true,false);
+      if(presetCfg().glow){ const p=0.75+Math.sin(t*1.6)*0.25; ctx.fillStyle="rgba(255,214,150,"+(0.16*p)+")";
+        ctx.beginPath(); ctx.arc(x,y-40,120,0,6.29); ctx.fill(); } }
+    else { drawTreeShape(x,y+6,2.6,false,true);
+      ctx.strokeStyle="rgba(255,246,229,0.85)"; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(x,y-96,17,-1.57,4.72); ctx.stroke();
+      ctx.strokeStyle="#e8a2c0"; ctx.beginPath(); ctx.arc(x,y-96,17,-1.57,-1.57+6.283*prog()); ctx.stroke(); }
+    return;
+  }
+  if(id==="fountain"){
+    ctx.fillStyle=lm.done?"#b9c9d9":"#9aa0a4"; ctx.beginPath(); ctx.ellipse(x,y+8,44,17,0,0,6.29); ctx.fill();
+    ctx.fillStyle=lm.done?"#79aec9":"#8b9296"; ctx.beginPath(); ctx.ellipse(x,y+4,34,12,0,0,6.29); ctx.fill();
+    ctx.fillStyle=lm.done?"#a8e0e8":"#9aa0a4"; ctx.fillRect(x-5,y-34,10,36);
+    ctx.beginPath(); ctx.arc(x,y-38,9,0,6.29); ctx.fill();
+    if(lm.done){ ctx.fillStyle="rgba(200,240,255,0.8)"; for(let i=0;i<3;i++){ const off=(t*90+i*23)%36; ctx.fillRect(x-14+i*12,y-30+off,4,10); } }
+  } else if(id==="sunArch"){
+    ctx.fillStyle=lm.done?"#d9b878":"#9a958c"; ctx.fillRect(x-40,y-52,13,62); ctx.fillRect(x+27,y-52,13,62);
+    ctx.lineWidth=13; ctx.strokeStyle=lm.done?"#e5c886":"#9a958c"; ctx.beginPath(); ctx.arc(x,y-52,40,3.14,0); ctx.stroke();
+    if(lm.done){ ctx.fillStyle="#ffedb8"; ctx.beginPath(); ctx.arc(x,y-58,11+Math.sin(t*2)*1.6,0,6.29); ctx.fill(); }
+  } else if(id==="moonShrine"){
+    ctx.fillStyle=lm.done?"#a89fd6":"#8d8d99"; ctx.fillRect(x-30,y-8,60,14);
+    ctx.fillRect(x-24,y-38,9,32); ctx.fillRect(x+15,y-38,9,32); ctx.fillRect(x-28,y-46,56,9);
+    ctx.fillStyle=lm.done?"#e9e2ff":"#a5a5b0"; ctx.beginPath(); ctx.arc(x,y-22,8,0,6.29); ctx.fill();
+    if(lm.done&&presetCfg().glow){ ctx.fillStyle="rgba(216,199,240,0.22)"; ctx.beginPath(); ctx.arc(x,y-20,52,0,6.29); ctx.fill(); }
+  }
+  if(!lm.done){ ctx.strokeStyle="rgba(255,246,229,0.85)"; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(x,y-64,14,-1.57,4.72); ctx.stroke();
+    ctx.strokeStyle="#a8c3a0"; ctx.beginPath(); ctx.arc(x,y-64,14,-1.57,-1.57+6.283*prog()); ctx.stroke(); }
+}
+function drawSpirit(id,t){
+  const p=G.spiritPos[id], d=SPIRIT_DEFS[id];
+  if(!onScreen(p.x-40,p.y-50,80,90)) return;
+  const bob=Math.sin(t*1.8+p.x)*2;
+  if(presetCfg().shadows){ ctx.fillStyle="rgba(50,70,40,0.22)"; ctx.beginPath(); ctx.ellipse(p.x,p.y+14,15,5.5,0,0,6.29); ctx.fill(); }
+  ctx.fillStyle=d.color;
+  if(d.kind==="deer"){ ctx.beginPath(); ctx.ellipse(p.x,p.y+bob,13,15,0,0,6.29); ctx.fill();
+    ctx.strokeStyle="#7a6742"; ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(p.x-7,p.y-12+bob); ctx.quadraticCurveTo(p.x-15,p.y-24,p.x-19,p.y-26);
+    ctx.moveTo(p.x+7,p.y-12+bob); ctx.quadraticCurveTo(p.x+15,p.y-24,p.x+19,p.y-26); ctx.stroke();
+    ctx.fillStyle="#7fb069"; ctx.beginPath(); ctx.arc(p.x-8,p.y-4+bob,4,0,6.29); ctx.arc(p.x+6,p.y+4+bob,3.4,0,6.29); ctx.fill(); }
+  else if(d.kind==="hedgehog"){ ctx.beginPath(); ctx.arc(p.x,p.y+2+bob,16,0,6.29); ctx.fill();
+    ctx.fillStyle="#e8d3ae"; ctx.beginPath(); ctx.ellipse(p.x,p.y+7+bob,9.5,8.5,0,0,6.29); ctx.fill(); }
+  else if(d.kind==="otter"){ ctx.beginPath(); ctx.ellipse(p.x,p.y+2+bob,14,13,0,0,6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x-11,p.y-9+bob,5,0,6.29); ctx.arc(p.x+11,p.y-9+bob,5,0,6.29); ctx.fill();
+    ctx.fillStyle="#dceef7"; ctx.beginPath(); ctx.ellipse(p.x,p.y+7+bob,7,5.4,0,0,6.29); ctx.fill(); }
+  else if(d.kind==="fox"){ ctx.beginPath(); ctx.moveTo(p.x-13,p.y-8+bob); ctx.lineTo(p.x-5,p.y+2+bob); ctx.lineTo(p.x-15,p.y+2+bob); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(p.x+13,p.y-8+bob); ctx.lineTo(p.x+5,p.y+2+bob); ctx.lineTo(p.x+15,p.y+2+bob); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(p.x,p.y+3+bob,12.5,11.5,0,0,6.29); ctx.fill();
+    ctx.fillStyle="#fff2df"; ctx.beginPath(); ctx.ellipse(p.x,p.y+8+bob,6.6,5,0,0,6.29); ctx.fill(); }
+  else { ctx.beginPath(); ctx.ellipse(p.x,p.y+bob,13.5,15,0,0,6.29); ctx.fill();
+    ctx.fillStyle="#efe9fb"; ctx.beginPath(); ctx.ellipse(p.x-5,p.y-3+bob,5,6,0,0,6.29); ctx.ellipse(p.x+5,p.y-3+bob,5,6,0,0,6.29); ctx.fill(); }
+  ctx.fillStyle="#3a3428"; ctx.beginPath(); ctx.arc(p.x-4,p.y-1+bob,1.7,0,6.29); ctx.arc(p.x+4,p.y-1+bob,1.7,0,6.29); ctx.fill();
+  if(dist(G.player.x,G.player.y,p.x,p.y)<130){ ctx.font="600 11px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle="rgba(255,246,229,0.9)"; const w=ctx.measureText(d.name).width+12;
+    ctx.beginPath(); ctx.roundRect(p.x-w/2,p.y-46+bob,w,16,8); ctx.fill();
+    ctx.fillStyle="#4a4238"; ctx.fillText(d.name,p.x,p.y-37+bob);
+    if(G.hearts[id]>0){ ctx.font="10px sans-serif"; ctx.fillText("💗".repeat(G.hearts[id]),p.x,p.y-56+bob); } }
+}
+function drawPlayer(t){
+  const p=G.player, bob=p.moving?Math.abs(Math.sin(p.walkPhase))*3:Math.sin(t*1.6)*1.2;
+  if(presetCfg().shadows){ ctx.fillStyle="rgba(50,70,40,0.28)"; ctx.beginPath(); ctx.ellipse(p.x,p.y+13,13,5,0,0,6.29); ctx.fill(); }
+  ctx.fillStyle="#7fa874"; ctx.beginPath(); ctx.moveTo(p.x-10,p.y+12); ctx.quadraticCurveTo(p.x-12,p.y-6-bob,p.x,p.y-8-bob);
+  ctx.quadraticCurveTo(p.x+12,p.y-6-bob,p.x+10,p.y+12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#a8c3a0"; ctx.fillRect(p.x-10,p.y+8,20,4);
+  ctx.fillStyle="#f2c9a0"; ctx.beginPath(); ctx.arc(p.x,p.y-13-bob,8,0,6.29); ctx.fill();
+  ctx.fillStyle="#5d8a4f"; ctx.beginPath(); ctx.ellipse(p.x,p.y-19-bob,10,4.6,-0.15,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(p.x+6,p.y-23-bob,5.4,2.8,0.7,0,6.29); ctx.fill();
+  ctx.fillStyle="#3a3428"; ctx.beginPath(); ctx.arc(p.x-3+p.face*1.6,p.y-13-bob,1.3,0,6.29); ctx.arc(p.x+3+p.face*1.6,p.y-13-bob,1.3,0,6.29); ctx.fill();
+  ctx.fillStyle="#b08954"; ctx.fillRect(p.x-13,p.y-1,6,8);
+}
+function render(t){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,viewW,viewH);
+  if(!G) { ctx.fillStyle="#9cbd8d"; ctx.fillRect(0,0,viewW,viewH); return; }
+  ctx.save(); ctx.translate(-Math.round(G.cam.x),-Math.round(G.cam.y));
+  const vx=G.cam.x, vy=G.cam.y;
+  if(groundCanvas) ctx.drawImage(groundCanvas, vx*0.5,vy*0.5,viewW*0.5,viewH*0.5, vx,vy,viewW,viewH);
+  drawWater(t);
+  for(const gd of GATES) if(onScreen(gd.x,gd.y,gd.w,gd.h)) drawGate(gd,t);
+  const draws=[];
+  for(const m of G.mounds) if(onScreen(m.x-30,m.y-30,60,60)) draws.push({y:m.y,k:"m",o:m});
+  for(const n of G.nodes){ if(n.hidden&&!G.charms.moonLantern) continue; if(onScreen(n.x-30,n.y-30,60,60)) draws.push({y:n.y-4,k:"n",o:n}); }
+  for(const l of G.lanterns) if(onScreen(l.x-30,l.y-40,60,70)) draws.push({y:l.y,k:"l",o:l});
+  for(const tr of G.decorTrees) if(onScreen(tr.x-50,tr.y-70,100,110)) draws.push({y:tr.y+14,k:"dt",o:tr});
+  for(const rk of G.rocks) if(onScreen(rk.x-30,rk.y-20,60,40)) draws.push({y:rk.y,k:"rk",o:rk});
+  for(const tr of G.rtrees) if(onScreen(tr.x-50,tr.y-70,100,110)) draws.push({y:tr.y+14,k:"rt",o:tr});
+  for(const id in LANDMARK_DEFS) draws.push({y:LANDMARK_DEFS[id].y+16,k:"lm",o:id});
+  for(const id in SPIRIT_DEFS) draws.push({y:G.spiritPos[id].y+12,k:"sp",o:id});
+  draws.push({y:G.player.y+12,k:"pl",o:null});
+  for(const s of G.sparkles) if(!s.taken&&onScreen(s.x-20,s.y-20,40,40)) draws.push({y:s.y,k:"sk",o:s});
+  draws.sort((a,b)=>a.y-b.y);
+  for(const d of draws){
+    if(d.k==="m") drawMound(d.o,t);
+    else if(d.k==="n") drawNode(d.o,t);
+    else if(d.k==="l") drawLantern(d.o,t);
+    else if(d.k==="dt") drawTreeShape(d.o.x,d.o.y,d.o.s,false,false);
+    else if(d.k==="rk"){ ctx.fillStyle="#9aa3a0"; ctx.beginPath(); ctx.ellipse(d.o.x,d.o.y,d.o.r,d.o.r*0.7,0,0,6.29); ctx.fill();
+      ctx.fillStyle="#b3bab7"; ctx.beginPath(); ctx.ellipse(d.o.x-3,d.o.y-3,d.o.r*0.55,d.o.r*0.36,0,0,6.29); ctx.fill(); }
+    else if(d.k==="rt") drawTreeShape(d.o.x,d.o.y,1.25,d.o.state==="bloomed",d.o.state==="withered");
+    else if(d.k==="lm") drawLandmark(d.o,t);
+    else if(d.k==="sp") drawSpirit(d.o,t);
+    else if(d.k==="pl") drawPlayer(t);
+    else if(d.k==="sk"){ const bob=Math.sin(t*3+d.o.x)*4; ctx.fillStyle="#ffe9a8";
+      ctx.beginPath(); ctx.arc(d.o.x,d.o.y+bob,5,0,6.29); ctx.fill();
+      ctx.fillStyle="#fff6d8"; ctx.beginPath(); ctx.arc(d.o.x,d.o.y+bob,2.4,0,6.29); ctx.fill();
+      if(presetCfg().glow){ ctx.fillStyle="rgba(255,233,168,0.3)"; ctx.beginPath(); ctx.arc(d.o.x,d.o.y+bob,13,0,6.29); ctx.fill(); } }
+  }
+  const lk=REGIONS.lake;
+  if(onScreen(lk.x,lk.y,lk.w,lk.h)){ ctx.fillStyle="rgba(38,52,96,0.20)"; ctx.fillRect(lk.x,lk.y,lk.w,lk.h); }
+  for(const w of finaleWaves){ ctx.strokeStyle="rgba(255,240,190,"+Math.max(0,0.85-w.r/2600)+")"; ctx.lineWidth=10;
+    ctx.beginPath(); ctx.arc(w.x,w.y,w.r,0,6.29); ctx.stroke(); }
+  for(const p of particles){ if(!p.alive) continue; ctx.globalAlpha=clamp(p.life/p.maxLife,0,1);
+    ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,6.29); ctx.fill(); }
+  ctx.globalAlpha=1;
+  const it=(ui&&ui.screen==="game")?nearestInteractable():null;
+  if(it&&!dlg.open){ const bob=Math.sin(t*3.2)*4;
+    ctx.strokeStyle="rgba(255,246,229,0.9)"; ctx.lineWidth=2.4; ctx.beginPath(); ctx.ellipse(it.x,it.y+8,20,7.5,0,0,6.29); ctx.stroke();
+    ctx.font="15px sans-serif"; ctx.textAlign="center"; ctx.fillText("✦",it.x,it.y-26+bob); }
+  if(channel){ ctx.strokeStyle="#fff6e5"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(G.player.x,G.player.y-6,20,-1.57,-1.57+6.283*(channel.t/channel.dur)); ctx.stroke(); }
+  ctx.restore();
+}
+// ---------------- HUD & panels ----------------
+const ui={screen:"title", paused:false, panel:null};
+function updateHUD(){
+  if(!G) return;
+  $("resSeeds").textContent=G.res.seeds; $("resWood").textContent=G.res.wood;
+  $("resCrystals").textContent=G.res.crystals; $("resDew").textContent=G.res.dew;
+  $("resFlowers").textContent=G.res.flowers; $("resMoonpetals").textContent=G.res.moonpetals;
+  $("lvlText").textContent="Restoration Lv "+G.level+(G.level>=6?" · Grovekeeper":"");
+  const cur=XP_LEVELS[G.level-1], next=G.level<6?XP_LEVELS[G.level]:cur;
+  $("xpText").textContent=G.level>=6?G.xp+" XP (max)":G.xp+" / "+next+" XP";
+  $("xpFill").style.width=(G.level>=6?100:clamp((G.xp-cur)/(next-cur)*100,0,100))+"%";
+  const berry=G.berryUntil>G.time;
+  $("buffChip").style.display=berry?"block":"none";
+  if(berry) $("buffChip").textContent="🍇 Swift Berry: "+Math.ceil(G.berryUntil-G.time)+"s";
+}
+function updateQuestTracker(){
+  if(!G) return;
+  const mq=currentMainQuest();
+  if(mq){ $("questObj").innerHTML="<b>"+mq.name+"</b> — "+mq.obj(G); return; }
+  for(const q of QUEST_DEFS) if(!q.main&&G.quests[q.id].state==="active"){ $("questObj").innerHTML="<b>"+q.name+"</b> — "+q.obj(G); return; }
+  $("questObj").textContent=G.finaleDone?"The grove is restored. Free roam 🌿":"Explore the grove freely 🌿";
+}
+function renderBag(){
+  const items=[["seeds",G.res.seeds],["wood",G.res.wood],["crystals",G.res.crystals],["dew",G.res.dew],["flowers",G.res.flowers],["moonpetals",G.res.moonpetals]];
+  $("invGrid").innerHTML=items.map(([k,v])=>`<div class="invItem">${RES_META[k].icon} ${RES_META[k].name}<br><b>${v}</b></div>`).join("")+
+    `<div class="invItem">🍇 Swift Berries<br><b>${G.items.berry}</b></div>`+
+    `<div class="invItem">⭐ Restoration XP<br><b>${G.xp}</b> (Lv ${G.level})</div>`;
+  $("collGrid").innerHTML=FLOWER_TYPES.map(f=>`<span class="collChip ${G.collection[f]?"got":""}">${G.collection[f]?"🌷":"🌱"} ${f}</span>`).join("");
+  const ch=[];
+  if(G.charms.dewSatchel) ch.push("🧰 Dew Satchel — dew nodes yield +1");
+  if(G.charms.swiftCharm) ch.push("🍃 Swift Charm — +25% movement speed");
+  if(G.charms.moonLantern) ch.push("🏮 Moon Lantern Charm — hidden lake sparkles revealed");
+  if(G.charms.groveBlessing) ch.push("🌟 Grove Blessing — +1 yield, faster regrowth");
+  $("charmList").innerHTML=ch.length?ch.join("<br>"):"None yet — level up your Restoration to earn charms.";
+  $("berryRow").innerHTML=G.items.berry>0?`<button class="btn small primary" id="btnEatBerry">🍇 Eat a Swift Berry (+25% speed, 60s)</button>`:"";
+  const eb=$("btnEatBerry"); if(eb) eb.addEventListener("click",()=>{ if(G.items.berry>0){ G.items.berry--; G.berryUntil=G.time+60; AudioSys.chime(G.player.x); toast("🍇 Swift Berry eaten — speedy!"); renderBag(); updateHUD(); saveGame(); } });
+}
+function renderQuests(){
+  $("chapterLine").textContent="📖 Chapter "+G.chapter+": "+["","Awakening","Crystal Waters","Meadow's Song","Moonlight Returns","Heart of the Grove"][G.chapter];
+  const card=q=>{ const st=G.quests[q.id].state;
+    return `<div class="questCard ${st==="done"?"done":""}"><span class="qn">${st==="done"?"✅":st==="active"?"✦":"🔒"} ${q.name}</span><div class="qo2">${st==="done"?"Completed":st==="locked"?"Not yet discovered":q.obj(G)}</div><div class="qo2">${q.desc}</div></div>`; };
+  $("mainQuestList").innerHTML=QUEST_DEFS.filter(q=>q.main).map(card).join("");
+  $("sideQuestList").innerHTML=QUEST_DEFS.filter(q=>!q.main).map(card).join("");
+  $("spiritList").innerHTML=Object.keys(SPIRIT_DEFS).map(id=>{ const d=SPIRIT_DEFS[id];
+    return `<div class="spiritRow"><span>${{deer:"🦌",hedgehog:"🦔",otter:"🦦",fox:"🦊",owl:"🦉"}[d.kind]}</span><span><b>${d.name}</b><br><span style="color:var(--ink-soft);font-size:12.5px;">${REGIONS[d.region].name}${G.metSpirits[id]?"":" · not met yet"}</span></span><span class="hearts">${"💗".repeat(G.hearts[id])}${"🤍".repeat(3-G.hearts[id])}</span></div>`; }).join("");
+}
+function drawMap(){
+  const c=$("mapCanvas"), x=c.getContext("2d"); const W=c.width,H=c.height, sx=W/WORLD_W, sy=H/WORLD_H;
+  x.clearRect(0,0,W,H);
+  for(const rn in REGIONS){ const R=REGIONS[rn]; const locked=G.level<R.unlock;
+    x.fillStyle=locked?"#b9bfae":R.ground; x.fillRect(R.x*sx,R.y*sy,R.w*sx,R.h*sy);
+    x.strokeStyle="#7fa874"; x.strokeRect(R.x*sx,R.y*sy,R.w*sx,R.h*sy);
+    x.fillStyle=locked?"#7c7668":"#3c5a36"; x.font="700 12px Georgia"; x.textAlign="center";
+    x.fillText(R.name,R.x*sx+R.w*sx/2,R.y*sy+R.h*sy/2-4);
+    x.font="11px sans-serif"; x.fillStyle="#6b5d4f";
+    x.fillText(locked?("🔒 Opens at Restoration Lv "+R.unlock):"Open ✦",R.x*sx+R.w*sx/2,R.y*sy+R.h*sy/2+12); }
+  for(const w of WATERS){ x.fillStyle="#79aec9"; x.fillRect(w.x*sx,w.y*sy,w.w*sx,w.h*sy); }
+  for(const id in LANDMARK_DEFS){ const d=LANDMARK_DEFS[id]; x.fillStyle=G.landmarks[id].done?"#e8a2c0":"#8d8578";
+    x.beginPath(); x.arc(d.x*sx,d.y*sy,5,0,6.29); x.fill(); }
+  for(const id in SPIRIT_DEFS){ if(!G.metSpirits[id]) continue; const p=G.spiritPos[id];
+    x.fillStyle="#fff6e5"; x.beginPath(); x.arc(p.x*sx,p.y*sy,3.4,0,6.29); x.fill(); x.strokeStyle="#7fa874"; x.stroke(); }
+  // player dot
+  x.fillStyle="#e2543e"; x.beginPath(); x.arc(G.player.x*sx,G.player.y*sy,5,0,6.29); x.fill();
+  x.strokeStyle="#fff"; x.lineWidth=2; x.stroke();
+  const lk=REGIONS.lake; x.fillStyle="rgba(38,52,96,0.18)"; x.fillRect(lk.x*sx,lk.y*sy,lk.w*sx,lk.h*sy);
+}
+function openPanel(name){
+  closePanels(); ui.panel=name;
+  if(name==="bag"){ renderBag(); $("bagPanel").classList.add("show"); }
+  if(name==="quests"){ renderQuests(); $("questPanel").classList.add("show"); }
+  if(name==="map"){ drawMap(); $("mapPanel").classList.add("show"); }
+}
+function closePanels(){ ui.panel=null; for(const id of ["bagPanel","questPanel","mapPanel"]) $(id).classList.remove("show"); }
+
+// ---------------- save / load ----------------
+function saveGame(){
+  if(!G||!G.started) return;
+  try{
+    const data={ v:1, time:G.time, playSecs:G.playSecs,
+      player:{x:G.player.x,y:G.player.y}, res:G.res, items:G.items, xp:G.xp, level:G.level,
+      chapter:G.chapter, finaleDone:G.finaleDone, finaleReady:G.finaleReady, charms:G.charms,
+      collection:G.collection, visited:G.visited, stats:G.stats, flags:G.flags, hearts:G.hearts,
+      metSpirits:G.metSpirits, pipSpot:G.pipSpot, spiritPosPip:G.spiritPos.pip,
+      giftCdLeft:{}, quests:{}, nodes:G.nodes.map(n=>({s:n.state, r:Math.max(0,n.respawnAt-G.time)})),
+      mounds:G.mounds.map(m=>({s:m.state, age:m.state==="planted"?G.time-m.plantedAt:0})),
+      rtrees:G.rtrees.map(t=>t.state), lanterns:G.lanterns.map(l=>l.state), landmarks:G.landmarks };
+    for(const id in G.giftCd) data.giftCdLeft[id]=Math.max(0,G.giftCd[id]-G.time);
+    for(const id in G.quests) data.quests[id]=G.quests[id].state;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  }catch(e){ /* storage full/blocked — non-fatal */ }
+}
+function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
+function loadGame(){
+  let data=null; try{ data=JSON.parse(localStorage.getItem(SAVE_KEY)||"null"); }catch(e){}
+  if(!data) return false;
+  G=freshState(); buildWorld(); initQuests();
+  G.time=data.time||0; G.playSecs=data.playSecs||0;
+  G.player.x=data.player.x; G.player.y=data.player.y;
+  Object.assign(G.res,data.res); Object.assign(G.items,data.items||{});
+  G.xp=data.xp; G.level=data.level; G.chapter=data.chapter||1;
+  G.finaleDone=!!data.finaleDone; G.finaleReady=!!data.finaleReady;
+  Object.assign(G.charms,data.charms); Object.assign(G.collection,data.collection);
+  Object.assign(G.visited,data.visited); Object.assign(G.stats,data.stats);
+  Object.assign(G.flags,data.flags); Object.assign(G.hearts,data.hearts);
+  Object.assign(G.metSpirits,data.metSpirits||{}); G.pipSpot=data.pipSpot||0;
+  if(data.spiritPosPip) G.spiritPos.pip=data.spiritPosPip;
+  for(const id in data.giftCdLeft||{}) G.giftCd[id]=G.time+data.giftCdLeft[id];
+  for(const id in data.quests||{}) if(G.quests[id]) G.quests[id].state=data.quests[id];
+  (data.nodes||[]).forEach((sn,i)=>{ if(G.nodes[i]){ G.nodes[i].state=sn.s; G.nodes[i].respawnAt=G.time+(sn.r||0); } });
+  (data.mounds||[]).forEach((sm,i)=>{ if(G.mounds[i]){ G.mounds[i].state=sm.s; G.mounds[i].plantedAt=G.time-(sm.age||0); } });
+  (data.rtrees||[]).forEach((s,i)=>{ if(G.rtrees[i]) G.rtrees[i].state=s; });
+  (data.lanterns||[]).forEach((s,i)=>{ if(G.lanterns[i]) G.lanterns[i].state=s; });
+  if(data.landmarks) G.landmarks=data.landmarks;
+  G.started=true;
+  return true;
+}
+
+// ---------------- input ----------------
+const keys={};
+addEventListener("keydown",e=>{
+  const k=e.key.toLowerCase();
+  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)||e.key===" ") e.preventDefault();
+  keys[k]=true; keys[e.key]=true;
+  if(ui.screen!=="game") return;
+  if(k==="e"||e.key===" "){ if(dlg.open) advanceDialogue(); else if(!e.repeat) startInteract(); }
+  if(k==="escape"||k==="p"){ if(dlg.open) closeDialogue(); else if(ui.panel) closePanels(); else togglePause(); }
+  if(k==="b"&&!dlg.open) ui.panel==="bag"?closePanels():openPanel("bag");
+  if(k==="q"&&!dlg.open) ui.panel==="quests"?closePanels():openPanel("quests");
+  if(k==="m"&&!dlg.open) ui.panel==="map"?closePanels():openPanel("map");
+});
+addEventListener("keyup",e=>{ keys[e.key.toLowerCase()]=false; keys[e.key]=false; });
+
+// Dynamic Floating Joystick (GD §10): spawns at touch point on left half.
+const joy={active:false, id:null, ox:0, oy:0, dx:0, dy:0};
+function resetJoystick(){ joy.active=false; joy.id=null; joy.dx=0; joy.dy=0; $("joyBase").style.display="none"; }
+function joyVector(){ if(!joy.active) return {x:0,y:0}; const m=Math.hypot(joy.dx,joy.dy); if(m<7) return {x:0,y:0};
+  const c=Math.min(m,52); return {x:joy.dx/m*(c/52), y:joy.dy/m*(c/52)}; }
+canvas.addEventListener("pointerdown",e=>{
+  AudioSys.init();
+  if(ui.screen!=="game"||ui.paused||dlg.open||ui.panel) return;
+  if(e.clientX>innerWidth*0.55) return; // left zone only — right side is for buttons
+  joy.active=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.dx=0; joy.dy=0;
+  const base=$("joyBase"); base.style.display="block";
+  base.style.left=(e.clientX-62)+"px"; base.style.top=(e.clientY-62)+"px";
+  $("joyKnob").style.left="35px"; $("joyKnob").style.top="35px";
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!joy.active||e.pointerId!==joy.id) return;
+  let dx=e.clientX-joy.ox, dy=e.clientY-joy.oy; const m=Math.hypot(dx,dy);
+  if(m>52){ dx=dx/m*52; dy=dy/m*52; }
+  joy.dx=dx; joy.dy=dy;
+  $("joyKnob").style.left=(35+dx)+"px"; $("joyKnob").style.top=(35+dy)+"px";
+});
+const joyEnd=e=>{ if(joy.active&&e.pointerId===joy.id) resetJoystick(); };
+canvas.addEventListener("pointerup",joyEnd); canvas.addEventListener("pointercancel",joyEnd);
+$("btnInteract").addEventListener("pointerdown",e=>{ e.preventDefault(); AudioSys.init();
+  if(dlg.open) advanceDialogue(); else startInteract(); });
+$("dialogue").addEventListener("pointerdown",e=>{ if(e.target.closest("#dlgChoices")) return; advanceDialogue(); });
+
+// ---------------- collision & movement ----------------
+function collides(x,y,r){
+  for(const o of obstacles){
+    if(o.r!==undefined){ if(dist(x,y,o.x,o.y)<r+o.r) return true; }
+    else { const nx=clamp(x,o.x,o.x+o.w), ny=clamp(y,o.y,o.y+o.h); if(dist(x,y,nx,ny)<r) return true; } }
+  for(const gd of GATES) if(!gateOpen(gd)){ const nx=clamp(x,gd.x,gd.x+gd.w), ny=clamp(y,gd.y,gd.y+gd.h); if(dist(x,y,nx,ny)<r) return true; }
+  return false;
+}
+function movePlayer(dt){
+  let mx=0,my=0;
+  if(keys["w"]||keys["arrowup"]) my-=1;
+  if(keys["s"]||keys["arrowdown"]) my+=1;
+  if(keys["a"]||keys["arrowleft"]) mx-=1;
+  if(keys["d"]||keys["arrowright"]) mx+=1;
+  const jv=joyVector(); if(jv.x||jv.y){ mx=jv.x; my=jv.y; }
+  const mag=Math.hypot(mx,my);
+  const p=G.player; p.moving=mag>0.05;
+  if(!p.moving) return;
+  const nx=mx/(mag>1?mag:1), ny=my/(mag>1?mag:1);
+  let speed=175*(mag>1?1:Math.max(mag,0.35));
+  if(G.charms.swiftCharm) speed*=1.25;
+  if(keys["shift"]) speed*=1.35;
+  if(G.berryUntil>G.time) speed*=1.25;
+  const dx=nx*speed*dt, dy=ny*speed*dt;
+  if(!collides(p.x+dx,p.y,p.r)) p.x+=dx;
+  if(!collides(p.x,p.y+dy,p.r)) p.y+=dy;
+  p.x=clamp(p.x,20,WORLD_W-20); p.y=clamp(p.y,20,WORLD_H-20);
+  if(Math.abs(nx)>0.1) p.face=nx>0?1:-1;
+  p.walkPhase+=dt*11;
+  stepTimer-=dt; if(stepTimer<=0){ stepTimer=0.34; AudioSys.step(); }
+}
+let stepTimer=0;
+
+// ---------------- game flow ----------------
+function showGameUI(){ ui.screen="game"; $("titleScreen").style.display="none"; $("hud").style.display="block";
+  $("btnInteract").style.display=isCoarse?"flex":"none"; updateHUD(); updateQuestTracker(); }
+function showTitle(){ ui.screen="title"; closePanels(); if(dlg.open) closeDialogue();
+  $("hud").style.display="none"; $("btnInteract").style.display="none"; $("titleScreen").style.display="flex";
+  $("btnContinue").disabled=!hasSave(); }
+function startNewGame(){
+  G=freshState(); buildWorld(); initQuests(); G.started=true;
+  localStorage.removeItem(SAVE_KEY);
+  showGameUI(); saveGame();
+  showBanner("🌿 Chapter 1: Awakening","The lost forest awaits its Guardian.");
+  setTimeout(()=>{ if(ui.screen==="game"&&!G.flags.introDone){ openDialogue("mossback",SPIRIT_DEFS.mossback.lines,()=>{ G.flags.introDone=true;
+    toast("✦ Quest: First Steps — gather 3 seeds from glowing pods"); saveGame(); }); } },700);
+}
+function continueGame(){ if(loadGame()){ showGameUI(); toast("Welcome back, Guardian 🌿"); } }
+function togglePause(force){
+  if(ui.screen!=="game") return;
+  ui.paused=force!==undefined?force:!ui.paused;
+  $("pauseMenu").classList.toggle("show",ui.paused);
+  if(!ui.paused) saveGame();
+}
+function spawnPollenIfNeeded(){
+  if(G.quests.q6.state==="active"&&G.sparkles.length===0&&G.stats.pollen<3){
+    const spots=[[620,2920],[1930,2060],[1330,2430]];
+    for(const [x,y] of spots) G.sparkles.push({x,y,taken:false});
+  }
+}
+let lastRegion="woods", ambTimer=0, saveTimer=0, promptTimer=0;
+function updatePrompt(){
+  const el=$("interactPrompt");
+  if(ui.screen!=="game"||dlg.open||ui.panel||ui.paused){ el.style.display="none"; return; }
+  const it=nearestInteractable();
+  if(it){ el.style.display="block";
+    el.textContent=(isCoarse?"✋ ":"E / ✋ ")+it.label; }
+  else { // near a closed gate? explain it
+    let shown=false;
+    for(const gd of GATES){ if(!gateOpen(gd)&&dist(G.player.x,G.player.y,gd.x+gd.w/2,gd.y+gd.h/2)<110){
+      el.style.display="block"; el.textContent="🔒 "+gd.label+" — opens at Restoration Lv "+gd.need; shown=true; break; } }
+    if(!shown) el.style.display="none";
+  }
+  $("btnInteract").style.opacity=it?1:0.55;
+}
+
+// ---------------- main loop ----------------
+let lastTs=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min((ts-lastTs)/1000||0, 0.05); lastTs=ts;
+  if(!G) return;
+  const t=ts/1000; G.time+= (ui.screen==="game"&&!ui.paused)?dt:0;
+  // title backdrop: gentle camera drift
+  if(ui.screen==="title"){ G.cam.x=clamp(1200+Math.sin(t*0.05)*500-viewW/2,0,WORLD_W-viewW); G.cam.y=clamp(950+Math.cos(t*0.04)*300-viewH/2,0,WORLD_H-viewH); }
+  if(ui.screen==="game"&&!ui.paused){
+    if(!dlg.open&&!ui.panel) movePlayer(dt);
+    G.playSecs+=dt;
+    // camera follow
+    G.cam.x=clamp(G.player.x-viewW/2,0,Math.max(0,WORLD_W-viewW));
+    G.cam.y=clamp(G.player.y-viewH/2,0,Math.max(0,WORLD_H-viewH));
+    // gather channel
+    if(channel){ const n=channel.target.obj;
+      if(dist(G.player.x,G.player.y,n.x,n.y)>92||n.state!=="ready"){ channel=null; }
+      else { channel.t+=dt; if(channel.t>=channel.dur){ const nd=channel.target.obj; channel=null; finishGather(nd); } } }
+    // respawns
+    for(const n of G.nodes) if(n.state==="depleted"&&G.time>=n.respawnAt){ n.state="ready"; sparkleTrail(n.x,n.y,"#dff0da"); }
+    // region entry
+    const reg=regionAt(G.player.x,G.player.y);
+    if(reg!==lastRegion){ lastRegion=reg;
+      if(!G.visited[reg]){ G.visited[reg]=true; showBanner("🗺️ "+REGIONS[reg].name, reg==="falls"?"Glowing water sings between the stones.":reg==="meadow"?"Golden fields roll to the horizon.":"Night water, moonlight, and quiet spirits."); saveGame(); } }
+    spawnPollenIfNeeded();
+    // finale waves
+    for(let i=finaleWaves.length-1;i>=0;i--){ const w=finaleWaves[i]; w.r+=dt*620; if(w.r>2800) finaleWaves.splice(i,1); }
+    // typewriter
+    if(dlg.open&&dlg.typing){ const line=dlg.lines[dlg.idx]||""; dlg.charT+=dt*46;
+      const shown=line.substring(0,Math.floor(dlg.charT)); $("dlgText").textContent=shown;
+      if(Math.floor(dlg.charT)%7===0&&shown.length<line.length&&Math.random()<0.5) AudioSys.blip();
+      if(dlg.charT>=line.length){ dlg.typing=false; dlg.charT=line.length; } }
+    ambTimer-=dt; if(ambTimer<=0){ ambTimer=0.5; AudioSys.updateAmbience(); }
+    saveTimer-=dt; if(saveTimer<=0){ saveTimer=10; saveGame(); }
+    promptTimer-=dt; if(promptTimer<=0){ promptTimer=0.12; updatePrompt(); updateHUD(); }
+    if(ui.panel==="map") drawMap();
+  }
+  updateParticles(dt);
+  render(t);
+}
+
+// ---------------- wiring ----------------
+function wireUI(){
+  $("btnNew").addEventListener("click",()=>{ AudioSys.init(); AudioSys.click();
+    if(hasSave()&&!confirm("Start a new game? Your saved adventure will be replaced.")) return; startNewGame(); });
+  $("btnContinue").addEventListener("click",()=>{ AudioSys.init(); AudioSys.click(); continueGame(); });
+  $("btnSettings").addEventListener("click",()=>{ AudioSys.click(); $("settingsOverlay").classList.add("show"); refreshPresetButtons(); });
+  $("btnHow").addEventListener("click",()=>{ AudioSys.click(); $("howOverlay").classList.add("show"); });
+  document.querySelectorAll("[data-close-overlay]").forEach(b=>b.addEventListener("click",()=>{ AudioSys.click();
+    $("settingsOverlay").classList.remove("show"); $("howOverlay").classList.remove("show"); }));
+  document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{
+    settings.preset=b.dataset.preset; saveSettings(); resize(); refreshPresetButtons(); AudioSys.click();
+    toast("Graphics: "+settings.preset+" (adventure untouched)"); }));
+  $("volSlider").value=Math.round(settings.volume*100);
+  $("volSlider").addEventListener("input",e=>{ AudioSys.init(); AudioSys.setVolume(e.target.value/100); });
+  const muteToggle=()=>{ AudioSys.init(); AudioSys.setMuted(!AudioSys.muted); };
+  $("btnMute").addEventListener("click",muteToggle); $("btnMute2").addEventListener("click",muteToggle);
+  $("btnPauseSound").addEventListener("click",muteToggle);
+  $("btnBag").addEventListener("click",()=>{ AudioSys.click(); ui.panel==="bag"?closePanels():openPanel("bag"); });
+  $("btnQuests").addEventListener("click",()=>{ AudioSys.click(); ui.panel==="quests"?closePanels():openPanel("quests"); });
+  $("btnMap").addEventListener("click",()=>{ AudioSys.click(); ui.panel==="map"?closePanels():openPanel("map"); });
+  $("btnPause").addEventListener("click",()=>togglePause(true));
+  $("btnResume").addEventListener("click",()=>{ AudioSys.click(); togglePause(false); });
+  $("btnPauseHow").addEventListener("click",()=>{ $("howOverlay").classList.add("show"); });
+  $("btnQuit").addEventListener("click",()=>{ AudioSys.click(); saveGame(); togglePause(false); showTitle(); });
+  $("btnFreeRoam").addEventListener("click",()=>{ AudioSys.click(); $("finaleScreen").classList.remove("show"); toast("🌿 Free roam — the grove is yours."); });
+  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>{ AudioSys.click(); closePanels(); }));
+  syncMuteUI();
+}
+function refreshPresetButtons(){ document.querySelectorAll("[data-preset]").forEach(b=>b.classList.toggle("sel",b.dataset.preset===settings.preset)); }
+
+// ---------------- debug / QA hook (harmless, read-mostly + test helpers) ----------------
+window.__wg={ get state(){ return G; }, get player(){ return G?G.player:null; }, get ui(){ return ui; },
+  give(res,n){ if(G&&RES_META[res]){ G.res[res]+=n; updateHUD(); } },
+  addXP(n){ addXP(n); }, teleport(x,y){ if(G){ G.player.x=x; G.player.y=y; } },
+  interact(){ startInteract(); }, nearest(){ return nearestInteractable(); },
+  startNew(){ startNewGame(); }, save(){ saveGame(); }, dlg,
+  quests:QUEST_DEFS, landmarkDefs:LANDMARK_DEFS, spiritDefs:SPIRIT_DEFS,
+  setQuestState(id,st){ if(G.quests[id]) G.quests[id].state=st; },
+  openSpirit(id){ openSpiritDialogue(id); }, advanceDlg(){ advanceDialogue(); },
+  channelState(){ return channel; }, collides(x,y,r){ return collides(x,y,r||14); },
+  gateOpen(id){ const g=GATES.find(g=>g.id===id); return g?gateOpen(g):null; },
+  moundStage(m){ return moundStage(m); }, version:"1.0.0" };
+
+// ---------------- init ----------------
+G=freshState(); buildWorld(); initQuests(); prerenderGround(); resize(); wireUI(); showTitle();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
